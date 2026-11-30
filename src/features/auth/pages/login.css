@@ -1,0 +1,105 @@
+/* Login: two panes. Left = deep-ink brand panel with a road-stripe pattern (hidden < 900px); right = form card. */
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(380px, 5fr) 7fr;
+  background: var(--color-bg);
+}
+
+.login__panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-10);
+  background: var(--color-sidebar-bg);
+  color: var(--color-sidebar-text);
+}
+/* Road: two edge lines, faint lane texture and a dashed accent centre stripe, receding at an angle. */
+.login__road {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 38%;
+  width: 360px;
+  transform: rotate(-22deg);
+  background:
+    linear-gradient(90deg, var(--color-sidebar-line) 0 2px, transparent 2px calc(100% - 2px), var(--color-sidebar-line) calc(100% - 2px)),
+    linear-gradient(90deg, transparent calc(25% - 1px), var(--color-sidebar-hover) calc(25% - 1px) 25%, transparent 25% calc(75% - 1px), var(--color-sidebar-hover) calc(75% - 1px) 75%, transparent 75%);
+}
+.login__road::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 3px);
+  width: 6px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(180deg, var(--color-sidebar-accent) 0 56px, transparent 56px 100px);
+  opacity: 0.85;
+}
+.login__panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, var(--color-sidebar-bg) 92%);
+  pointer-events: none;
+}
+.login__brand { position: relative; z-index: 1; display: grid; gap: var(--space-1); }
+.login__mark { margin-bottom: var(--space-4); }
+.login__mark .brand-mark__tile { fill: var(--color-sidebar-accent); }
+.login__mark .brand-mark__glyph { fill: var(--color-sidebar-bg); }
+.login__mark .brand-mark__wheel { stroke: var(--color-sidebar-accent); }
+.login__brand-name {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--color-sidebar-heading);
+}
+.login__brand-sub { font-size: var(--text-md); color: var(--color-sidebar-dim); }
+
+.login__pane { display: grid; place-items: center; padding: var(--space-8) var(--space-4); }
+.login__card {
+  width: min(400px, 100%);
+  padding: var(--space-8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.login__mobile-brand { display: none; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; letter-spacing: -0.015em; }
+/* Legacy heading text is upper case in the DOM; shown in sentence case. */
+.login__header {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+}
+.login__header::first-letter { text-transform: uppercase; }
+.login__form { display: grid; }
+.login__form .field { margin-bottom: var(--space-5); }
+.login__form .btn { margin-top: var(--space-1); }
+.login__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-line);
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login__panel { display: none; }
+  .login__mobile-brand { display: flex; }
+}
+@media (max-width: 480px) {
+  .login__card { padding: var(--space-6) var(--space-5); }
+}

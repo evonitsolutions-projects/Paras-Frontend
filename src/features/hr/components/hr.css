@@ -1,0 +1,62 @@
+/* Staff, attendance, salary and SMS screens. */
+.hr-range .field { width: 180px; }
+.hr-red { color: var(--color-danger-text); font-weight: 600; }
+.note.hr-red { font-weight: 500; }
+.note.hr-red::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.hr-form { display: grid; gap: 0 var(--space-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.hr-form__actions { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
+.hr-form__actions .btn { text-decoration: none; }
+.hr-form--narrow > .control-field, .hr-form--narrow > .field:not(.span-12) { max-width: 420px; }
+.hr-form--narrow > .field { margin-bottom: 0; }
+.hr-actions { display: flex; gap: var(--space-1); }
+.hr-actions .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.hr-actions__delete { color: var(--color-danger-text); }
+
+/* Tabs: underline marker in the accent, semantic colour on the two advance tabs. */
+.hr-tabs { display: flex; gap: var(--space-1); margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-6)) var(--space-5); padding: 0 var(--space-5); overflow-x: auto; border-bottom: 1px solid var(--color-border); }
+.hr-tabs + .table-wrap { margin-top: calc(-1 * var(--space-5)) !important; border-top: 0 !important; }
+.hr-tabs [role='tab'] {
+  position: relative;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  margin-bottom: -1px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+}
+.hr-tabs [role='tab']:hover { color: var(--color-text); }
+.hr-tabs [role='tab'][aria-selected='true'] { color: var(--color-text); border-bottom-color: var(--color-accent); }
+.hr-tabs [role='tab']:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-sm); }
+.hr-tabs .hr-tab--danger[aria-selected='true'] { color: var(--color-danger-text); border-bottom-color: var(--color-danger); }
+.hr-tabs .hr-tab--success[aria-selected='true'] { color: var(--color-success-text); border-bottom-color: var(--color-success); }
+
+.hr-center { text-align: center; }
+.hr-pos { color: var(--color-success-text); font-weight: 600; }
+.hr-neg { color: var(--color-danger-text); font-weight: 600; }
+
+/* Employee attendance meta: a tidy two-column fact list. */
+.hr-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-2) var(--space-5); margin-bottom: var(--space-5); padding: var(--space-4) var(--space-5); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
+.hr-meta p { margin: 0; }
+
+.hr-split { display: grid; gap: var(--space-5); grid-template-columns: minmax(300px, 1fr) minmax(0, 1.4fr); align-items: start; }
+.hr-split > .card + .card { margin-top: 0; }
+.hr-split .field:last-of-type { margin-bottom: 0; }
+.hr-date { font-family: var(--font-display); font-size: var(--text-md) !important; color: var(--color-text) !important; text-align: left; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .hr-split { grid-template-columns: minmax(0, 1fr); } }
+.hr-detail th { text-align: left; font-weight: 600; width: 40%; position: static; height: auto; background: transparent; color: var(--color-text-muted); }
+.hr-detail td { font-variant-numeric: tabular-nums; }
+.hr-detail tr:last-child th, .hr-detail tr:last-child td { font-weight: 700; color: var(--color-text); background: var(--color-surface-2); border-top: 1px solid var(--color-border); }
+.hr-detail tbody tr:hover { background: transparent; }
+.card__body > .hr-detail { margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) 0; width: calc(100% + 2 * var(--space-6)); }
+.sms-pick { margin-top: var(--space-6); }
+
+/* Send Message: search + paging around the parcel picker (server-paged). */
+.sms-pick__tools { justify-content: space-between; align-items: end; margin-bottom: var(--space-3); }
+.sms-pick__tools .field { display: flex; align-items: center; gap: var(--space-2); }
+.sms-pick__pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }

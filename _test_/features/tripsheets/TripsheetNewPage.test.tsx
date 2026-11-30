@@ -1,0 +1,157 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { TripsheetNewPage } from '../../../src/features/tripsheets/pages/TripsheetNewPage';
+import { notify } from '../../../src/utils/notify';
+import { renderPage } from '../renderPage';
+import { api } from '../../helpers/mockApi';
+import { PARCELS, VEHICLES } from '../../fixtures/parcels';
+
+vi.mock('../../../src/utils/notify', () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
+
+/** GET /tripsheets/unassigned serves `free`; POST /tripsheets moves the ticked ids out of it. */
+function mockAssign() {
+  const state = { free: PARCELS.filter((p) => p.parcelStatus === 1) };
+  api.get('/vehicles/available', VEHICLES);
+  api.get('/tripsheets/unassigned', () => [200, state.free]);
+  api.post('/tripsheets', (req) => {
+    const ids = (req.body as { parcelIds: number[] }).parcelIds;
+    const assigned = ids.filter((id) => state.free.some((p) => p.id === id));
+    state.free = state.free.filter((p) => !assigned.includes(p.id));
+    return [201, { assigned, skipped: ids.filter((id) => !assigned.includes(id)) }];
+  });
+  return state;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 21, 12));
+  vi.clearAllMocks();
+});
+afterEach(() => vi.useRealTimers());
+
+const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+
+async function fill(vehicleId = '1') {
+  await userEvent.selectOptions(screen.getByLabelText('Select Vehicle'), vehicleId);
+  await userEvent.type(screen.getByPlaceholderText('Driver Name'), 'Ramesh');
+  await userEvent.type(screen.getByPlaceholderText('Diesel Charges'), '3000');
+  await userEvent.type(screen.getByPlaceholderText('hamali Charges'), '500');
+}
+
+describe('TripsheetNewPage (add_tripsheet)', () => {
+  it('has the legacy heading, placeholders, today date and three buttons', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Assign Parcels To Vehicle' })).toBeInTheDocument();
+    for (const ph of ['Driver Name', 'hamali Name1', 'hamali Name2', 'Diesel Charges', 'Toll Charges', 'hamali Charges']) {
+      expect(screen.getByPlaceholderText(ph)).toBeInTheDocument();
+    }
+    expect(screen.getByPlaceholderText('Driver Name')).toBeRequired();
+    expect(screen.getByPlaceholderText('hamali Name1')).not.toBeRequired();
+    expect(screen.getByPlaceholderText('Toll Charges')).not.toBeRequired();
+    expect(screen.getByLabelText('Trip date')).toHaveValue('2026-11-21');
+    expect(screen.getByRole('button', { name: 'Assign' })).toHaveAttribute('type', 'submit');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'reset');
+    const print = screen.getByRole('link', { name: 'Print' });
+    expect(print).toHaveAttribute('href', '/tripsheets/print');
+    expect(print).toHaveAttribute('target', '_blank');
+    await screen.findByRole('checkbox', { name: 'Select 103' });
+  });
+
+  it('lists the available vehicles (GET /vehicles/available) as "number:type" after Select Vehicle', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    const select = screen.getByLabelText('Select Vehicle');
+    await within(select).findByRole('option', { name: 'MH12AB1234:Tempo' });
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Select Vehicle', 'MH12AB1234:Tempo', 'KA22D4953:BADA DOST']);
+  });
+
+  it('shows the 14 legacy columns and the unassigned parcels from the server, with paid / to-pay split', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('checkbox', { name: 'Select 103' });
+    expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'LR NO', 'Parcel Date', 'Material', 'No Of Pkgs', 'Weight', 'Consigner', 'Consignee', 'From Address', 'To Address',
+      'Total Amt', 'Total Amt Paid', 'Total Amt To Pay', 'Status Of Amt', 'Action',
+    ]);
+    expect(bodyRows()).toHaveLength(2);
+    const toPay = within(screen.getByRole('checkbox', { name: 'Select 103' }).closest('tr')!).getAllByRole('cell');
+    expect(toPay[0]).toHaveTextContent('103');
+    expect(toPay[10]).toHaveTextContent('0');
+    expect(toPay[11]).toHaveTextContent('560');
+    expect(toPay[12]).toHaveTextContent('To Pay');
+    const paid = within(screen.getByRole('checkbox', { name: 'Select 102' }).closest('tr')!).getAllByRole('cell');
+    expect(paid[10]).toHaveTextContent('910');
+    expect(paid[11]).toHaveTextContent('0');
+    expect(paid[12]).toHaveTextContent('Paid');
+    expect(screen.queryByRole('checkbox', { name: 'Select 101' })).toBeNull();
+  });
+
+  it('refuses to assign with nothing ticked', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('option', { name: 'MH12AB1234:Tempo' });
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    expect(notify.error).toHaveBeenCalledWith('Please select at least one parcel');
+    expect(api.calls('post', '/tripsheets')).toHaveLength(0);
+  });
+
+  it('assigns all ticked parcels in one POST with ONE message, then reloads without them and with a clean form', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('option', { name: 'MH12AB1234:Tempo' });
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select 103' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select 102' }));
+    await fill();
+    await userEvent.type(screen.getByPlaceholderText('hamali Name1'), 'Ganesh');
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Select 103' })).toBeNull());
+    expect(api.calls('post', '/tripsheets')).toHaveLength(1);
+    expect(api.last('post', '/tripsheets')?.body).toEqual({
+      vehicleId: 1, parcelIds: [103, 102], assignedDate: '2026-11-21', driverName: 'Ramesh', hamali1: 'Ganesh', hamali2: '',
+      diesel: 3000, toll: 0, hamaliCharge: 500,
+    });
+    expect(notify.success).toHaveBeenCalledTimes(1);
+    expect(notify.success).toHaveBeenCalledWith('Parcel Assigned To Trip..');
+    expect(screen.queryByRole('checkbox', { name: 'Select 102' })).toBeNull();
+    expect(screen.getByPlaceholderText('Driver Name')).toHaveValue('');
+    expect(api.calls('get', '/tripsheets/unassigned')).toHaveLength(2);
+  });
+
+  it('says so when every ticked parcel was already on a trip (skipped by the backend)', async () => {
+    mockAssign();
+    api.post('/tripsheets', { assigned: [], skipped: [103] }, 201);
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('option', { name: 'MH12AB1234:Tempo' });
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select 103' }));
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('The selected parcels are already on a trip'));
+    expect(notify.success).not.toHaveBeenCalled();
+  });
+
+  it('shows the backend message when the assign fails and disables Assign while it runs', async () => {
+    mockAssign();
+    api.fail('post', '/tripsheets', 422, 'Validation failed', [{ path: 'body.diesel', message: 'Diesel is too large (max 10 characters)' }]);
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('option', { name: 'MH12AB1234:Tempo' });
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select 103' }));
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('diesel: Diesel is too large (max 10 characters)'));
+    api.pending('/tripsheets', 'post');
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled());
+  });
+
+  it('shows the load error with Retry', async () => {
+    mockAssign();
+    api.fail('get', '/tripsheets/unassigned', 500, 'Database unavailable');
+    renderPage(<TripsheetNewPage />);
+    expect(await screen.findByText('Database unavailable')).toBeInTheDocument();
+    mockAssign();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('checkbox', { name: 'Select 103' })).toBeInTheDocument();
+  });
+});

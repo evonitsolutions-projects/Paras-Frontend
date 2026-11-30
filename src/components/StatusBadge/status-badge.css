@@ -1,0 +1,2 @@
+.badge--info { background: var(--color-info-bg); color: var(--color-info-text); border-color: var(--color-info-line); }
+.badge--neutral { background: var(--color-surface-2); color: var(--color-text-muted); border-color: var(--color-border); }

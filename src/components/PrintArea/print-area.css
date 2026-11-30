@@ -1,0 +1,7 @@
+.print-toolbar__title { font-weight: 600; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+@media print {
+  @page { margin: 12mm; }
+  .print-area { color: #000; background: #fff; }
+  .print-area table { page-break-inside: auto; }
+  .print-area tr { page-break-inside: avoid; }
+}

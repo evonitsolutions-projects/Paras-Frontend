@@ -1,0 +1,13 @@
+.spinner { display: inline-flex; align-items: center; justify-content: center; }
+.spinner__ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  animation: spinner-rot 0.7s linear infinite;
+}
+@keyframes spinner-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner__ring { animation: spinner-rot 1.6s linear infinite !important; }
+}

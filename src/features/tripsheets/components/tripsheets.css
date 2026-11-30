@@ -1,0 +1,10 @@
+.trip-form { display: grid; }
+.trip-form .form-actions { position: static; margin-bottom: 0; border-radius: 0; background: none; backdrop-filter: none; border-bottom: 1px solid var(--color-border); }
+.trip-scroll { max-height: 420px; overflow: auto; margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+.trip-scroll .table th { background: var(--color-th-bg); }
+.trip-list-scroll { max-height: 70vh; overflow: auto; border-radius: var(--radius-card); }
+.trip-title { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-4); font-size: var(--text-xl); }
+.trip-title__vehicle { color: var(--color-link); font-variant-numeric: tabular-nums; }
+.trip-actions { display: flex; gap: var(--space-1); }
+.trip-actions .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.trip-actions__delete { color: var(--color-danger-text); }

@@ -1,0 +1,44 @@
+/* Day Book list: links in the page header, one filter strip joined to the table. */
+.parcel-links { gap: var(--space-1); }
+.parcel-search { width: 280px; }
+.parcel-search input { padding-left: 36px; background-image: var(--search-icon); background-repeat: no-repeat; background-position: 12px center; background-size: 16px; }
+.parcel-actions { display: flex; gap: var(--space-1); }
+.parcel-actions .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.parcel-actions__delete { color: var(--color-danger-text); }
+
+/* Day Book table: LR NO stays visible while the wide table scrolls sideways. */
+.parcel-table .table th:first-child,
+.parcel-table .table td:first-child { position: sticky; left: 0; z-index: 2; background: var(--color-surface); box-shadow: inset -1px 0 0 var(--color-border); }
+.parcel-table .table th:first-child { z-index: 3; background: var(--color-th-bg); }
+.parcel-table .table tbody tr:hover td:first-child { background: var(--color-row-hover); }
+.parcel-table .table td { vertical-align: top; }
+.parcel-table .table td:nth-child(3) { min-width: 180px; }
+.parcel-table .table td:nth-child(6), .parcel-table .table td:nth-child(7), .parcel-table .table td:nth-child(8) { min-width: 150px; }
+.parcel-table .table td:first-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.parcel-form__slot { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 2fr) minmax(64px, 1fr); align-items: start; }
+.parcel-form__total .control { font-weight: 600; }
+.parcel-pending--ok { color: var(--color-success-text); font-weight: 600; }
+.parcel-pending--bad { color: var(--color-danger-text); font-weight: 600; }
+.parcel-modal__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+
+/* Receipt: always paper-like (light) so it is readable in either theme and when printed. 3 copies per page. */
+.parcel-receipts { max-width: 800px; margin: 0 auto; }
+.parcel-receipts__cut { text-align: center; color: #000; letter-spacing: 2px; padding: 4px 0; border-top: 1px dashed #999; margin: 4px 0; }
+.parcel-receipt { background: #fff; color: #000; padding: 8px 12px; font-size: 12px; }
+.parcel-receipt h2 { color: #000; margin: 0; font-size: 20px; }
+.parcel-receipt__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid #000; padding-bottom: 6px; margin-bottom: 6px; }
+.parcel-receipt__addr { text-align: right; flex: 1; }
+.parcel-receipt__qr { flex: none; }
+.parcel-receipt__parties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.parcel-receipt__parties p { margin: 2px 0; }
+.parcel-receipt table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.parcel-receipt th, .parcel-receipt td { border: 1px solid #000; padding: 3px 6px; text-align: left; color: #000; background: #fff; vertical-align: top; }
+.parcel-receipt__terms { font-size: 9px; margin: 4px 0; }
+.parcel-receipt__foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.parcel-receipt hr { border: 0; border-top: 1px solid #000; margin: 4px 0; }
+@media (max-width: 600px) { .parcel-receipt__parties { grid-template-columns: 1fr; } }
+@media print {
+  .parcel-receipts { max-width: none; }
+  .parcel-receipt { break-inside: avoid; }
+}

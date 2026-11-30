@@ -1,0 +1,202 @@
+/*
+ * Design tokens: "dispatch desk".
+ * Ink-and-paper neutrals + one signal-orange accent. All hard-coded colours live here (and in print/receipt styles).
+ * Legacy token names (--color-primary, --color-brand-50, --color-border ...) are kept as aliases so feature CSS keeps working.
+ */
+:root {
+  /* Type */
+  --font-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Scale: 12 / 13 / 14 (body) / 16 / 20 / 28 / 36 */
+  --text-xs: 0.75rem;      /* 12 */
+  --text-sm-2: 0.8125rem;  /* 13 */
+  --text-sm: 0.875rem;     /* 14 body */
+  --text-md: 1rem;         /* 16 */
+  --text-base: 1rem;       /* 16 (legacy alias) */
+  --text-lg: 1.125rem;     /* 18 */
+  --text-xl: 1.25rem;      /* 20 */
+  --text-2xl: 1.75rem;     /* 28 */
+  --text-3xl: 2.25rem;     /* 36 */
+  --text-table: 0.84375rem;   /* 13.5 */
+  --text-th: 0.78125rem;      /* 12.5 */
+
+  /* Space */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+
+  /* Shape: controls 8, cards 12, chips 6, pills full */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-chip: 6px;
+  --radius-md: 8px;
+  --radius-control: 8px;
+  --radius-lg: 12px;
+  --radius-card: 12px;
+  --radius-full: 999px;
+
+  /* Sizes */
+  --control-height: 40px;
+  --control-height-sm: 36px;
+  --row-height: 44px;
+  --navbar-height: 56px;
+  --sidebar-width: 248px;
+  --content-gutter: 32px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --transition: 140ms var(--ease);
+
+  /* Theme-independent */
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: rgb(255 255 255 / 0.9);
+  --color-sidebar-hover: rgb(255 255 255 / 0.06);
+  --color-sidebar-line: rgb(255 255 255 / 0.10);
+  --color-sidebar-accent: #ff7a33;
+  --color-sidebar-heading: #ffffff;
+  --color-sidebar-dim: #8794a8;
+  --color-scrim: rgb(6 11 20 / 0.55);
+}
+
+:root,
+:root[data-theme='light'],
+.print-sheet, .print-area { /* paper is always light, in either theme */
+  color-scheme: light;
+
+  /* Neutrals */
+  --color-ink: #0f1a2b;
+  --color-bg: #f3f5f8;            /* canvas */
+  --color-surface: #ffffff;
+  --color-surface-2: #f8fafc;
+  --color-surface-3: #eef1f6;     /* pressed / track */
+  --color-border: #e3e8ef;        /* line */
+  --color-border-strong: #c9d2de; /* control boundaries */
+  --color-text: #0f1a2b;
+  --color-text-muted: #5b687b;
+  --color-text-subtle: #6b778a;
+
+  /* Accent: signal orange. --color-accent for marks/bars; --color-primary (fill) is a touch deeper so white text passes AA. */
+  --color-accent: #d9480f;
+  --color-accent-hover: #b83a0a;
+  --color-accent-soft: #fdf0e9;
+  --color-accent-line: #f6c7ad;
+  --color-on-accent: #ffffff;
+  --color-primary: #c2410c;
+  --color-primary-hover: #a8360a;
+  --color-on-primary: #ffffff;
+  --color-link: #b83a0a;
+  --color-focus: #d9480f;
+
+  /* Legacy brand aliases */
+  --color-brand-50: #fdf0e9;
+  --color-brand-600: #d9480f;
+  --color-brand-700: #b83a0a;
+  --color-brand-900: #7a2606;
+
+  /* Semantic (bg/text pairs AA) */
+  --color-success: #15803d;
+  --color-success-bg: #e3f4ea;
+  --color-success-text: #0f6236;
+  --color-success-line: #b5e0c5;
+  --color-warning: #b45309;
+  --color-warning-bg: #fdf1dc;
+  --color-warning-text: #7c4400;
+  --color-warning-line: #f2d39b;
+  --color-danger: #c42b25;
+  --color-danger-hover: #a3221d;
+  --color-on-danger: #ffffff;
+  --color-danger-bg: #fce9e8;
+  --color-danger-text: #a01d18;
+  --color-danger-line: #f3bdb9;
+  --color-info: #2563a8;
+  --color-info-bg: #e5eefa;
+  --color-info-text: #1d4a80;
+  --color-info-line: #bcd2ef;
+
+  /* Sidebar (always deep ink) */
+  --color-sidebar-bg: #0f1a2b;
+  --color-sidebar-text: #b7c2d3;
+  --color-sidebar-active-bg: rgb(255 255 255 / 0.08);
+  --color-sidebar-active-text: #ffffff;
+
+  /* Tables */
+  --color-row-hover: #f6f8fb;
+  --color-th-bg: #f8fafc;
+  --scroll-shadow: rgb(15 26 43 / 0.12);
+
+  /* Elevation: floating things only */
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px -6px rgb(15 26 43 / 0.14), 0 2px 6px rgb(15 26 43 / 0.06);
+  --shadow-lg: 0 24px 64px -12px rgb(15 26 43 / 0.28), 0 4px 12px rgb(15 26 43 / 0.08);
+
+  /* Select chevron (muted ink) */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B687B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B687B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-ink: #e7ecf3;
+  --color-bg: #0a111d;
+  --color-surface: #101a2a;
+  --color-surface-2: #152136;
+  --color-surface-3: #1b2a43;
+  --color-border: #223049;
+  --color-border-strong: #33456a;
+  --color-text: #e7ecf3;
+  --color-text-muted: #93a1b7;
+  --color-text-subtle: #8593a9;
+
+  --color-accent: #ff7a33;
+  --color-accent-hover: #ff8f52;
+  --color-accent-soft: #2a1a12;
+  --color-accent-line: #6b3416;
+  --color-on-accent: #1a0e05;
+  --color-primary: #ff7a33;
+  --color-primary-hover: #ff8f52;
+  --color-on-primary: #1a0e05;
+  --color-link: #ff8f52;
+  --color-focus: #ff7a33;
+
+  --color-brand-50: #2a1a12;
+  --color-brand-600: #ff7a33;
+  --color-brand-700: #ff8f52;
+  --color-brand-900: #3a1e0c;
+
+  --color-success: #4ccf86;
+  --color-success-bg: #0f2c1f;
+  --color-success-text: #86e2ae;
+  --color-success-line: #1d5236;
+  --color-warning: #f0a93b;
+  --color-warning-bg: #2f220c;
+  --color-warning-text: #f7cd7c;
+  --color-warning-line: #5c4117;
+  --color-danger: #f0645c;
+  --color-danger-hover: #f47f78;
+  --color-on-danger: #1a0605;
+  --color-danger-bg: #34151a;
+  --color-danger-text: #ffa59f;
+  --color-danger-line: #6a2a2c;
+  --color-info: #6aa6ff;
+  --color-info-bg: #13264a;
+  --color-info-text: #a8c8ff;
+  --color-info-line: #24427a;
+
+  --color-sidebar-bg: #0b1424;
+  --color-sidebar-text: #b7c2d3;
+  --color-sidebar-active-bg: rgb(255 255 255 / 0.07);
+  --color-sidebar-active-text: #ffffff;
+
+  --color-row-hover: #14203a;
+  --color-th-bg: #152136;
+  --scroll-shadow: rgb(0 0 0 / 0.45);
+
+  --shadow-sm: none;
+  --shadow-md: 0 10px 28px -6px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 28px 72px -12px rgb(0 0 0 / 0.7), 0 4px 14px rgb(0 0 0 / 0.4);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393A1B7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393A1B7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+}
