@@ -19,11 +19,12 @@ describe('AsyncSelect', () => {
   it('loads options on typing (debounced) and selects by click', async () => {
     const onChange = vi.fn();
     const loadOptions = vi.fn(load);
-    render(<AsyncSelect aria-label="City" loadOptions={loadOptions} onChange={onChange} debounceMs={10} />);
+    render(<AsyncSelect aria-label="City" loadOptions={loadOptions} onChange={onChange} debounceMs={100} />);
     await userEvent.type(screen.getByRole('combobox'), 'su');
+    // Wait for the final query first: 's' alone already matches two options.
+    await waitFor(() => expect(loadOptions).toHaveBeenLastCalledWith('su'));
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(2));
     expect(loadOptions.mock.calls.length).toBeLessThan(3);
-    expect(loadOptions).toHaveBeenLastCalledWith('su');
     await userEvent.click(screen.getByRole('option', { name: 'Surat' }));
     expect(onChange).toHaveBeenCalledWith(all[0]);
     expect(screen.getByRole('combobox')).toHaveValue('Surat');
