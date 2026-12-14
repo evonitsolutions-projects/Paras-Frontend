@@ -14,6 +14,7 @@ import type { Department, Position } from '../../../types/masters';
 import type { Employee, EmployeeFiles } from '../../../types/hr';
 import { errorMessage, isApiError } from '../../../api/http';
 import { notify } from '../../../utils/notify';
+import { firstOversize, oversizeMessage } from '../../../utils/upload';
 import { employeeSchema, employeeUpdateSchema, type EmployeeForm } from '../schema';
 import '../../hr/components/hr.css';
 
@@ -22,6 +23,9 @@ const BLANK = '' as unknown as number;
 const empty: EmployeeForm = {
   fname: '', lname: '', address: '', email: '', dob: '', contactNumber: '', joinDate: '', monthlySalary: BLANK, departmentId: 0, positionId: 0,
 };
+/** Names used in the "file too large" messages (the field labels without the colon). */
+const FILE_LABELS: Record<keyof EmployeeFiles, string> = { pan: 'PAN CARD', licence: 'License' };
+
 const toForm = (e: Employee): EmployeeForm => ({
   fname: e.fname, lname: e.lname, address: e.address, email: e.email, dob: e.dob, contactNumber: e.contactNumber,
   joinDate: e.joinDate, monthlySalary: e.monthlySalary, departmentId: e.departmentId, positionId: e.positionId,
@@ -41,8 +45,12 @@ function EmployeeFormView({ defaultValues, editingId, lookups }: { defaultValues
     const file = e.target.files?.[0];
     setFiles((f) => ({ ...f, [key]: file }));
   };
+  const fileError = (key: keyof EmployeeFiles) => oversizeMessage(FILE_LABELS[key], files[key]) ?? undefined;
 
   const submit = handleSubmit(async (values) => {
+    // Checked before sending (the backend answers 413 for a file over its MAX_UPLOAD_MB); the form stays filled.
+    const tooBig = editing ? null : firstOversize((['pan', 'licence'] as const).map((k) => [FILE_LABELS[k], files[k]] as const));
+    if (tooBig) { notify.error(tooBig); return; }
     try {
       if (editing) await employeesApi.update(editingId, values); else await employeesApi.create(values, files);
     } catch (e) {
@@ -88,8 +96,8 @@ function EmployeeFormView({ defaultValues, editingId, lookups }: { defaultValues
           {!editing && (
             <>
               {/* Uploaded with the new employee (optional); update_emp has no file inputs, so stored files are kept. */}
-              <FormField label="PAN CARD :"><Input type="file" name="pan" accept=".pdf,.jpg,.jpeg,.png" onChange={pick('pan')} /></FormField>
-              <FormField label="License :"><Input type="file" name="licence" accept=".pdf,.jpg,.jpeg,.png" onChange={pick('licence')} /></FormField>
+              <FormField label="PAN CARD :" error={fileError('pan')}><Input type="file" name="pan" accept=".pdf,.jpg,.jpeg,.png" onChange={pick('pan')} /></FormField>
+              <FormField label="License :" error={fileError('licence')}><Input type="file" name="licence" accept=".pdf,.jpg,.jpeg,.png" onChange={pick('licence')} /></FormField>
             </>
           )}
         </div>

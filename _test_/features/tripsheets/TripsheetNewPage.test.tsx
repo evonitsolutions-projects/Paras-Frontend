@@ -4,7 +4,7 @@ import { TripsheetNewPage } from '../../../src/features/tripsheets/pages/Tripshe
 import { notify } from '../../../src/utils/notify';
 import { renderPage } from '../renderPage';
 import { api } from '../../helpers/mockApi';
-import { PARCELS, VEHICLES } from '../../fixtures/parcels';
+import { PARCELS, VEHICLES, parcel } from '../../fixtures/parcels';
 
 vi.mock('../../../src/utils/notify', () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
@@ -153,5 +153,106 @@ describe('TripsheetNewPage (add_tripsheet)', () => {
     mockAssign();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('checkbox', { name: 'Select 103' })).toBeInTheDocument();
+  });
+
+  describe('To Address list and comma separated LR numbers tick parcels automatically', () => {
+    /** Unassigned parcels in three cities (newest first, as GET /tripsheets/unassigned returns them). */
+    const FREE = [
+      parcel({ id: 90610, toCity: 'KITTUR' }),
+      parcel({ id: 90609, toCity: 'BAILHONGAL' }),
+      parcel({ id: 90605, toCity: ' kittur ' }),
+      parcel({ id: 90603, toCity: 'SAVADATTI' }),
+      parcel({ id: 90601, toCity: 'KITTUR' }),
+    ];
+    const mockFree = () => {
+      api.get('/vehicles/available', VEHICLES);
+      api.get('/tripsheets/unassigned', FREE);
+      api.post('/tripsheets', (req) => [201, { assigned: (req.body as { parcelIds: number[] }).parcelIds, skipped: [] }]);
+    };
+    const box = (id: number) => screen.getByRole('checkbox', { name: `Select ${id}` });
+    const shownIds = () => bodyRows().map((r) => Number(within(r).getAllByRole('cell')[0]!.textContent));
+    const checkedIds = () => screen.queryAllByRole('checkbox', { checked: true }).map((c) => Number((c as HTMLInputElement).value));
+    const cityList = () => screen.getByLabelText('Select To Address');
+    const lrBox = () => screen.getByLabelText('Enter LR No (comma separated)');
+    const ready = async () => { mockFree(); renderPage(<TripsheetNewPage />); await screen.findByRole('checkbox', { name: 'Select 90610' }); };
+
+    it('lists the To Address cities (sorted, merged by trimmed upper case) in a multi-select and keeps every parcel in the table', async () => {
+      await ready();
+      expect(cityList()).toHaveAttribute('multiple');
+      expect(within(cityList()).getAllByRole('option').map((o) => o.textContent)).toEqual(['BAILHONGAL', 'KITTUR', 'SAVADATTI']);
+      expect(shownIds()).toEqual([90610, 90609, 90605, 90603, 90601]);
+    });
+
+    it('picking a city ticks all its parcels; picking more cities adds; un-picking takes only that city back', async () => {
+      await ready();
+      await userEvent.selectOptions(cityList(), 'KITTUR');
+      expect(checkedIds()).toEqual([90610, 90605, 90601]);
+      await userEvent.selectOptions(cityList(), 'SAVADATTI');
+      expect(checkedIds()).toEqual([90610, 90605, 90603, 90601]);
+      expect(screen.getByText('4 parcels selected')).toBeInTheDocument();
+      expect(screen.getByLabelText('Selected LR No (4): 90610, 90605, 90603, 90601')).toBeInTheDocument();
+      await userEvent.deselectOptions(cityList(), 'KITTUR');
+      expect(checkedIds()).toEqual([90603]);
+      expect(shownIds()).toHaveLength(5);
+    });
+
+    it('a parcel ticked by hand stays ticked after another city is picked, and can still be unticked', async () => {
+      await ready();
+      await userEvent.click(box(90609));
+      await userEvent.selectOptions(cityList(), 'KITTUR');
+      expect(checkedIds()).toEqual([90610, 90609, 90605, 90601]);
+      await userEvent.click(box(90605));
+      expect(checkedIds()).toEqual([90610, 90609, 90601]);
+    });
+
+    it('typing LR numbers separated by commas ticks those parcels as you type (spaces ignored) and names unknown ones', async () => {
+      await ready();
+      await userEvent.type(lrBox(), '90601, 90603 ,90610,, 99999, abc');
+      expect(checkedIds()).toEqual([90610, 90603, 90601]);
+      expect(screen.getByRole('status', { name: 'LR check result' })).toHaveTextContent('Not in the unassigned list: 99999, abc');
+      // Manual ticks keep working with the typed ones.
+      await userEvent.click(box(90609));
+      expect(checkedIds()).toEqual([90610, 90609, 90603, 90601]);
+    });
+
+    it('deleting an LR number from the box unticks it again, but not parcels ticked by a city or by hand', async () => {
+      await ready();
+      await userEvent.selectOptions(cityList(), 'SAVADATTI');
+      await userEvent.type(lrBox(), '90603,90609');
+      expect(checkedIds()).toEqual([90609, 90603]);
+      await userEvent.clear(lrBox());
+      expect(checkedIds()).toEqual([90603]);
+    });
+
+    it('Enter in the LR box does not submit the form', async () => {
+      await ready();
+      await userEvent.type(lrBox(), '90609{Enter}');
+      expect(checkedIds()).toEqual([90609]);
+      expect(api.calls('post', '/tripsheets')).toHaveLength(0);
+    });
+
+    it('assigns every ticked parcel (city + LR + manual) in one POST, then clears the ticks', async () => {
+      await ready();
+      await userEvent.selectOptions(cityList(), 'SAVADATTI');
+      await userEvent.type(lrBox(), '90601');
+      await userEvent.click(box(90609));
+      await fill();
+      await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+      await waitFor(() => expect(notify.success).toHaveBeenCalledWith('Parcel Assigned To Trip..'));
+      expect(api.last('post', '/tripsheets')?.body).toMatchObject({ vehicleId: 1, parcelIds: [90609, 90603, 90601] });
+      await waitFor(() => expect(screen.getByPlaceholderText('Driver Name')).toHaveValue(''));
+      expect(checkedIds()).toEqual([]);
+      expect(lrBox()).toHaveValue('');
+    });
+
+    it('Cancel (reset) clears the ticks, the picked cities and the LR box', async () => {
+      await ready();
+      await userEvent.type(lrBox(), '90601');
+      await userEvent.selectOptions(cityList(), 'KITTUR');
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(checkedIds()).toEqual([]);
+      expect(within(cityList()).queryAllByRole('option', { selected: true })).toHaveLength(0);
+      expect(lrBox()).toHaveValue('');
+    });
   });
 });

@@ -18,7 +18,7 @@ const P7: Parcel = parcel({
 });
 
 /** Fake parcel backend: POST/PUT compute the total like the server (+10) and keep what was saved. */
-function mockParcels() {
+function mockParcels(members: { rows: typeof CUSTOMERS }) {
   const saved: Parcel[] = [];
   const build = (b: Record<string, number | string>, id: number, prev?: Parcel): Parcel => {
     const total = Number(b.freight) + Number(b.hamali) + Number(b.crossAmount) + Number(b.otherCharges) + 10;
@@ -30,7 +30,7 @@ function mockParcels() {
   // GET /lookup/customers?q= : names or phones containing q.
   api.get('/lookup/customers', (req) => {
     const q = String(req.params.q ?? '').toLowerCase();
-    return [200, CUSTOMERS.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)).map((c) => ({ value: c.id, label: c.name }))];
+    return [200, members.rows.filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)).map((c) => ({ value: c.id, label: c.name }))];
   });
   return saved;
 }
@@ -40,8 +40,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 10, 21, 12));
   vi.clearAllMocks();
-  mockMasters();
-  saved = mockParcels();
+  saved = mockParcels(mockMasters().members);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -61,7 +60,8 @@ describe('ParcelFormPage (add)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Add Parcel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add City' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Material' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Add Member' })).toHaveAttribute('href', '/members');
+    // Add Member opens in a dialog (not a page change), so a half-filled parcel is not lost.
+    expect(screen.getByRole('button', { name: 'Add Member' })).toBeInTheDocument();
     for (const h of ['Consignor Details', 'Consignee Details', 'Parcels Details']) {
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument();
     }
@@ -91,6 +91,8 @@ describe('ParcelFormPage (add)', () => {
       expect(byPlaceholder(ph, i)).toHaveAttribute('pattern', '[0-9]{10}');
     }
     for (const ph of ['Service tax Rs.10', 'Total Amount', 'Amount Pending']) expect(byPlaceholder(ph)).toHaveAttribute('readonly');
+    // The fixed Rs.10 service charge (already part of the total) is shown, not left blank.
+    expect(byPlaceholder('Service tax Rs.10')).toHaveValue(10);
     expect(byPlaceholder('Freight Charges')).toHaveAttribute('type', 'number');
     expect(screen.getByLabelText('Date')).toHaveValue('2026-11-21');
     expect(screen.getByLabelText('Consignor place')).toHaveValue('Belgaum');
@@ -137,8 +139,6 @@ describe('ParcelFormPage (add)', () => {
     expect(byPlaceholder('DESTINATION')).toHaveValue('45, Ring Road, Near Sahara Darwaja Surat');
     expect(api.last('get', '/lookup/customers')?.params).toEqual({ q: 'Shree Ganesh Textiles' });
     expect(api.calls('get', '/members/1')).toHaveLength(1);
-    // The 544 customers are never loaded in full.
-    expect(api.calls('get', '/members')).toHaveLength(0);
   });
 
   it('autofills consignee phones but leaves the place select alone', async () => {
@@ -158,14 +158,30 @@ describe('ParcelFormPage (add)', () => {
     expect(byPlaceholder('Client Name')).toHaveValue('X');
   });
 
-  it('suggests distinct customer names in a datalist from the lookup', async () => {
+  it('lists every member (distinct, oldest first) in the consignor and consignee datalist before anything is typed', async () => {
     await openNew();
-    await type(byPlaceholder('Client Name..'), 'tra');
     const list = byPlaceholder('Client Name..').getAttribute('list')!;
+    expect(byPlaceholder('Client Name')).toHaveAttribute('list', list);
     const values = () => Array.from(document.getElementById(list)!.querySelectorAll('option')).map((o) => o.getAttribute('value'));
-    await vi.waitFor(() => expect(values()).toContain('Patel Brothers Traders'));
-    expect(new Set(values()).size).toBe(values().length);
-    expect(values()).not.toContain('Kumar Electricals');
+    const names = [...new Set([...CUSTOMERS].sort((a, b) => a.id - b.id).map((c) => c.name))];
+    await vi.waitFor(() => expect(values()).toEqual(names));
+    expect(api.calls('get', '/members')).toHaveLength(1);
+    // Typing still asks /lookup (name or phone match) and keeps the full list.
+    await type(byPlaceholder('Client Name..'), 'tra');
+    await vi.waitFor(() => expect(api.calls('get', '/lookup/customers').length).toBeGreaterThan(0));
+    expect(values()).toEqual(names);
+  });
+
+  it('lets Tab skip the read-only Service, Total and Pending fields', async () => {
+    await openNew();
+    byPlaceholder('Hamali').focus();
+    await userEvent.tab();
+    expect(byPlaceholder('Cross Charges')).toHaveFocus();
+    byPlaceholder('Other Charges').focus();
+    await userEvent.tab();
+    expect(byPlaceholder('Amount Paid')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(byPlaceholder('Other Charges')).toHaveFocus();
   });
 
   it('saves joined material/package slots, one destination for both place fields, then shows a blank form', async () => {
@@ -297,6 +313,56 @@ describe('Add City / Add Material modals', () => {
   });
 });
 
+describe('Add Member dialog', () => {
+  const values = () => {
+    const list = byPlaceholder('Client Name..').getAttribute('list')!;
+    return Array.from(document.getElementById(list)!.querySelectorAll('option')).map((o) => o.getAttribute('value'));
+  };
+
+  it('adds a member without leaving the half-filled parcel and offers it at once to consignor and consignee', async () => {
+    await openNew();
+    await type(byPlaceholder('Client Name..'), 'Half Filled');
+    await type(byPlaceholder('Freight Charges'), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Customer' });
+    expect(within(dialog).getByLabelText('Full Name')).toHaveFocus();
+    await type(within(dialog).getByLabelText('Full Name'), 'New Member Co');
+    await type(within(dialog).getByLabelText('Phone number'), '9000000001');
+    await type(within(dialog).getByLabelText('Landmark'), 'Market Yard');
+    await type(within(dialog).getByLabelText('City'), 'Hubli');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith('Member Added Successfully..'));
+    expect(api.last('post', '/members')?.body).toEqual({ name: 'New Member Co', phone: '9000000001', phone1: '', email: '', landmark: 'Market Yard', city: 'Hubli' });
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await vi.waitFor(() => expect(values()).toContain('New Member Co'));
+    expect(byPlaceholder('Client Name..')).toHaveValue('Half Filled');
+    expect(byPlaceholder('Total Amount')).toHaveValue('110');
+    // Picking it in the consignee field fills its phone like any other member.
+    await type(byPlaceholder('Client Name'), 'New Member Co');
+    await vi.waitFor(() => expect(byPlaceholder('Mobile1', 1)).toHaveValue('9000000001'));
+  });
+
+  it('keeps the dialog open with the backend message when the member cannot be saved', async () => {
+    await openNew();
+    api.fail('post', '/members', 422, 'Full Name is required');
+    await userEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Customer' });
+    await type(within(dialog).getByLabelText('Full Name'), 'X');
+    await type(within(dialog).getByLabelText('Landmark'), 'Y');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+    await vi.waitFor(() => expect(notify.error).toHaveBeenCalledWith('Full Name is required'));
+    expect(screen.getByRole('dialog', { name: 'Add Customer' })).toBeInTheDocument();
+  });
+
+  it('closes with the close button without saving', async () => {
+    await openNew();
+    await userEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Add Customer' })).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.calls('post', '/members')).toHaveLength(0);
+  });
+});
+
 describe('ParcelFormPage (update)', () => {
   const openEdit = async (id = 7) => {
     renderRoutes(routes, `/parcels/${id}/edit`);
@@ -309,6 +375,7 @@ describe('ParcelFormPage (update)', () => {
     expect(screen.queryByRole('button', { name: 'Add Material' })).toBeNull();
     expect(byPlaceholder('Address')).toBeInTheDocument();
     expect(byPlaceholder('Service charge Rs.10')).toBeInTheDocument();
+    expect(byPlaceholder('Service charge Rs.10')).toHaveValue(10);
     expect(within(form()).getByRole('button', { name: 'Update' })).toBeInTheDocument();
     expect(screen.getByLabelText('Date')).toBeRequired();
   });

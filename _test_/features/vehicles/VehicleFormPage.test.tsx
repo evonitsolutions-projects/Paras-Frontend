@@ -5,6 +5,7 @@ import { notify } from '../../../src/utils/notify';
 import { renderRoutes } from '../renderPage';
 import { api } from '../../helpers/mockApi';
 import { VEHICLES, VEHICLE_TYPES, formFields } from '../../fixtures/hr';
+import { MB, sizedFile } from '../../fixtures/files';
 
 vi.mock('../../../src/utils/notify', () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
@@ -141,6 +142,72 @@ describe('VehicleFormPage - add (add_vehicle)', () => {
     expect(api.calls('post', '/vehicles')).toHaveLength(1);
     expect(screen.queryByText('vehicle list')).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+});
+
+describe('VehicleFormPage - document size (25 MB per file, as the backend MAX_UPLOAD_MB)', () => {
+  const TOO_BIG = 'Insurance: "insurance-scan.pdf" is 30.0 MB, larger than the 25 MB limit per file. Please choose a smaller file.';
+
+  async function fillAll() {
+    await within(screen.getByLabelText('Select Vehical')).findByRole('option', { name: 'Tempo' });
+    await userEvent.type(screen.getByPlaceholderText('Vehicle Number'), 'MH12ZZ0001');
+    await userEvent.selectOptions(screen.getByLabelText('Select Vehical'), 'Tempo');
+    await userEvent.type(screen.getByPlaceholderText('Owners Name'), 'Owner');
+    await userEvent.upload(screen.getByLabelText('RC Book'), pdf('rc.pdf'));
+    await userEvent.upload(screen.getByLabelText('License'), sizedFile('lic.pdf', 12 * MB));
+    await userEvent.upload(screen.getByLabelText('Upload PUC'), pdf('puc.pdf'));
+  }
+
+  it('names the file and the limit as soon as a too-big document is chosen', async () => {
+    mount('/vehicles/new');
+    await userEvent.upload(screen.getByLabelText('Insurance'), sizedFile('insurance-scan.pdf', 30 * MB));
+    expect(await screen.findByText(TOO_BIG)).toBeInTheDocument();
+    await userEvent.upload(screen.getByLabelText('Insurance'), pdf('ins.pdf'));
+    expect(screen.queryByText(TOO_BIG)).toBeNull();
+  });
+
+  it('does not send a too-big document: shows the message and keeps everything typed', async () => {
+    mount('/vehicles/new');
+    await fillAll();
+    await userEvent.upload(screen.getByLabelText('Insurance'), sizedFile('insurance-scan.pdf', 30 * MB));
+    fireEvent.submit(screen.getByRole('form', { name: 'Vehicle' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith(TOO_BIG));
+    expect(api.calls('post', '/vehicles')).toHaveLength(0);
+    expect(screen.getByPlaceholderText('Vehicle Number')).toHaveValue('MH12ZZ0001');
+    expect(screen.getByPlaceholderText('Owners Name')).toHaveValue('Owner');
+    expect(screen.getByLabelText('Select Vehical')).toHaveValue('Tempo');
+    expect((screen.getByLabelText('RC Book') as HTMLInputElement).files?.[0]?.name).toBe('rc.pdf');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('sends a 12 MB document (under the limit)', async () => {
+    mount('/vehicles/new');
+    await fillAll();
+    await userEvent.upload(screen.getByLabelText('Insurance'), pdf('ins.pdf'));
+    fireEvent.submit(screen.getByRole('form', { name: 'Vehicle' }));
+    expect(await screen.findByText('vehicle list')).toBeInTheDocument();
+    expect(formFields(api.last('post', '/vehicles')!.body)).toMatchObject({ license: 'file:lic.pdf' });
+  });
+
+  it('shows the backend 413 message and keeps the form filled', async () => {
+    api.fail('post', '/vehicles', 413, 'File is too large');
+    mount('/vehicles/new');
+    await fillAll();
+    await userEvent.upload(screen.getByLabelText('Insurance'), pdf('ins.pdf'));
+    fireEvent.submit(screen.getByRole('form', { name: 'Vehicle' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith('File is too large'));
+    expect(screen.queryByText('vehicle list')).toBeNull();
+    expect(screen.getByPlaceholderText('Vehicle Number')).toHaveValue('MH12ZZ0001');
+    expect((screen.getByLabelText('License') as HTMLInputElement).files?.[0]?.name).toBe('lic.pdf');
+  });
+
+  it('checks a replacement document on update too', async () => {
+    mount('/vehicles/1/edit');
+    await screen.findByPlaceholderText('Vehicle Number');
+    await userEvent.upload(screen.getByLabelText('Insurance'), sizedFile('insurance-scan.pdf', 30 * MB));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith(TOO_BIG));
+    expect(api.calls('put', '/vehicles/1')).toHaveLength(0);
   });
 });
 

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Card } from '../../../components/Card';
 import { Input, Select } from '../../../components/FormField';
 import type { AvailableStatus, DocKey, Vehicle, VehicleFiles, VehicleInput, VehicleType } from '../../../types/vehicle';
+import { firstOversize, oversizeMessage } from '../../../utils/upload';
+import { notify } from '../../../utils/notify';
 import './vehicles.css';
 
 interface Props {
@@ -30,6 +32,8 @@ export function VehicleForm({ vehicle, types, onSubmit }: Props) {
   const update = vehicle !== undefined;
   const [type, setType] = useState(vehicle?.type ?? '');
   const [busy, setBusy] = useState(false);
+  /** Per document input name: the "file too large" message of the chosen file. */
+  const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
   const typeNames = types.map((t) => t.name);
   if (update && vehicle.type && !typeNames.includes(vehicle.type)) typeNames.unshift(vehicle.type);
 
@@ -43,6 +47,9 @@ export function VehicleForm({ vehicle, types, onSubmit }: Props) {
       const file = (form.elements.namedItem(d.name) as HTMLInputElement | null)?.files?.[0];
       if (file) files[d.key as DocKey] = file;
     }
+    // Checked before sending (the backend answers 413 for a file over its MAX_UPLOAD_MB); the form stays filled.
+    const tooBig = firstOversize(DOCS.map((d) => [d.label, files[d.key as DocKey]] as const));
+    if (tooBig) { notify.error(tooBig); return; }
     setBusy(true);
     try {
       await onSubmit({
@@ -56,7 +63,7 @@ export function VehicleForm({ vehicle, types, onSubmit }: Props) {
 
   return (
     <Card>
-      <form className="vehicle-form" aria-label="Vehicle" onSubmit={(e) => void submit(e)} onReset={() => setType(vehicle?.type ?? '')}>
+      <form className="vehicle-form" aria-label="Vehicle" onSubmit={(e) => void submit(e)} onReset={() => { setType(vehicle?.type ?? ''); setFileErrors({}); }}>
         <div className="form-section">
           <div className="form-grid">
             <Input name="vehicle_no" placeholder="Vehicle Number" aria-label="Vehicle Number" required defaultValue={vehicle?.vehicleNo} />
@@ -78,7 +85,15 @@ export function VehicleForm({ vehicle, types, onSubmit }: Props) {
               <div key={d.key} className="vehicle-doc span-6">
                 <div className="field">
                   <label htmlFor={`vehicle-${d.name}`}>{d.label}</label>
-                  <Input id={`vehicle-${d.name}`} name={d.name} type="file" accept=".pdf,.jpg,.jpeg,.png" required={!update} />
+                  <Input
+                    id={`vehicle-${d.name}`} name={d.name} type="file" accept=".pdf,.jpg,.jpeg,.png" required={!update}
+                    aria-invalid={fileErrors[d.name] ? true : undefined} aria-describedby={fileErrors[d.name] ? `vehicle-${d.name}-error` : undefined}
+                    onChange={(e) => {
+                      const msg = oversizeMessage(d.label, e.target.files?.[0]);
+                      setFileErrors((m) => { const { [d.name]: _old, ...rest } = m; void _old; return msg ? { ...rest, [d.name]: msg } : rest; });
+                    }}
+                  />
+                  {fileErrors[d.name] && <div id={`vehicle-${d.name}-error`} className="field__error" role="alert">{fileErrors[d.name]}</div>}
                 </div>
                 <Input name={d.exName} type="date" aria-label={d.exLabel} required={!update || d.key === 'insurance'} defaultValue={vehicle?.[d.exKey]} />
               </div>

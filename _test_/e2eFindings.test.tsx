@@ -43,6 +43,33 @@ describe('E2E findings', () => {
     });
   });
 
+  describe('parcel receipt prints all 3 copies on ONE A4 portrait page (p1.php)', () => {
+    const css = readFileSync('src/features/parcels/components/parcels.css', 'utf8');
+    const print = printBlocks(css);
+
+    it('uses its own named A4 portrait page with a small margin (not the shared 12mm @page of other print sheets)', () => {
+      const flat = css.replace(/\s+/g, ' ');
+      expect(flat).toMatch(/@page parcel-receipt \{[^}]*size: A4 portrait/);
+      expect(flat).toMatch(/@page parcel-receipt \{[^}]*margin: [0-6]mm/);
+      expect(print).toMatch(/\.parcel-receipts \{[^}]*page: parcel-receipt/);
+    });
+    it('never splits a copy across pages', () => {
+      expect(print).toMatch(/\.parcel-receipt \{[^}]*page-break-inside: avoid/);
+      expect(print).toMatch(/\.parcel-receipt \{[^}]*break-inside: avoid/);
+    });
+    it('is compact enough for 3 copies per sheet: small type, tight cells, smaller QR code, no screen width cap', () => {
+      // Measured in Chrome (page.pdf A4): one copy is ~1/3 of the 285mm printable height at these sizes.
+      expect(print).toMatch(/\.parcel-receipt \{[^}]*font-size: (9|9\.5|10)px/);
+      expect(print).toMatch(/\.parcel-receipt th, \.parcel-receipt td \{[^}]*padding: [01](px)? \d/);
+      expect(print).toMatch(/\.parcel-receipt__qr \{[^}]*width: [3-5]\dpx/);
+      expect(print).toMatch(/\.parcel-receipts \{[^}]*max-width: none/);
+    });
+    it('stays black on white', () => {
+      expect(print).toMatch(/\.parcel-receipt \{[^}]*color: #000/);
+      expect(print).toMatch(/\.parcel-receipt \{[^}]*background: #fff/);
+    });
+  });
+
   it('opts into the React Router v7 future flags, so no "Future Flag Warning" is logged on every page load', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     api.fail('get', '/auth/me', 401, 'Unauthorized');

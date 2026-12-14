@@ -13,10 +13,12 @@ interface Props<T> {
   /** Load failure message (shown instead of the empty message), with an optional Retry button. */
   error?: string | null;
   onRetry?: () => void;
+  /** Optional extra class for a body row (e.g. to highlight picked rows). */
+  rowClassName?: (row: T) => string | undefined;
 }
 
 /** The legacy master lists: every row, no search box, no paging. */
-export function PlainTable<T>({ columns, rows, rowKey, loading = false, emptyMessage = 'No records found', error, onRetry }: Props<T>) {
+export function PlainTable<T>({ columns, rows, rowKey, loading = false, emptyMessage = 'No records found', error, onRetry, rowClassName }: Props<T>) {
   return (
     <div className="table-wrap" aria-busy={loading || undefined}>
       <table className="table">
@@ -36,7 +38,7 @@ export function PlainTable<T>({ columns, rows, rowKey, loading = false, emptyMes
             <tr><td colSpan={columns.length} className="plain-table__empty table-empty">{emptyMessage}</td></tr>
           )}
           {rows.map((r) => (
-            <tr key={rowKey(r)}>{columns.map((c) => <PlainCell key={c.header} header={c.header} content={c.cell(r)} />)}</tr>
+            <tr key={rowKey(r)} className={rowClassName?.(r)}>{columns.map((c) => <PlainCell key={c.header} header={c.header} content={c.cell(r)} />)}</tr>
           ))}
         </tbody>
       </table>

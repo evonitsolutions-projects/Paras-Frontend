@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { Card } from '../../../components/Card';
 import { Input, Select } from '../../../components/FormField';
 import type { Customer } from '../../../types/masters';
-import { useCustomerSuggest } from './useCustomerSuggest';
+import type { useCustomerSuggest } from './useCustomerSuggest';
 import type { Parcel, ParcelInput, PaymentStatus } from '../../../types/parcel';
-import { calcAmtPending, calcParcelTotal } from '../../../utils/calcParcelTotal';
+import { FIXED_CHARGE, calcAmtPending, calcParcelTotal } from '../../../utils/calcParcelTotal';
 import { SLOTS, joinSlots, splitSlots } from '../../../utils/parcelSlots';
 import { todayYmd } from '../../../utils/dates';
 
@@ -63,18 +63,21 @@ interface Props {
   parcel?: Parcel;
   cities: string[];
   materials: string[];
+  /** Member names for the consignor/consignee datalist plus the search_reg lookup (owned by the page so it can reload them). */
+  customers: Pick<ReturnType<typeof useCustomerSuggest>, 'names' | 'lookup'>;
   onSubmit: (input: ParcelInput) => Promise<void>;
 }
 
 /**
- * add_parcel / update_parcel. As in the legacy screen there are no visible labels: the placeholder is the label
+ * add_parcel / update_parcel. Tab follows the DOM order and skips the three read-only fields (Service, Total, Pending);
+ * Enter submits, as in the legacy form (it has no Enter-to-next-field handling). As in the legacy screen there are no visible labels: the placeholder is the label
  * (each control also carries an aria-label so it stays reachable for assistive tech).
  */
-export function ParcelForm({ mode, parcel, cities, materials, onSubmit }: Props) {
+export function ParcelForm({ mode, parcel, cities, materials, customers, onSubmit }: Props) {
   const update = mode === 'update';
   const [v, setV] = useState<Values>(() => (parcel ? fromParcel(parcel) : blank()));
   const listId = useId();
-  const { names, lookup } = useCustomerSuggest();
+  const { names, lookup } = customers;
 
   const set = (patch: Partial<Values>) => setV((cur) => ({ ...cur, ...patch }));
   const text = (key: keyof Values) => ({ value: v[key] as string, onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }) });
@@ -171,11 +174,11 @@ export function ParcelForm({ mode, parcel, cities, materials, onSubmit }: Props)
             <Input fieldClassName="span-2" aria-label="Weight" placeholder="Weight" {...text('weight')} />
             <Input fieldClassName="span-2" aria-label="Freight Charges" type="number" placeholder="Freight Charges" {...charge('freight')} />
             <Input fieldClassName="span-2" aria-label="Hamali" type="number" placeholder="Hamali" {...charge('hamali')} />
-            <Input fieldClassName="span-2" aria-label="Service" type="number" placeholder={update ? 'Service charge Rs.10' : 'Service tax Rs.10'} readOnly value="" />
+            <Input fieldClassName="span-2" aria-label="Service" type="number" placeholder={update ? 'Service charge Rs.10' : 'Service tax Rs.10'} readOnly tabIndex={-1} value={FIXED_CHARGE} />
             <Input fieldClassName="span-2" aria-label="Cross Amount" type="number" placeholder="Cross Charges" {...charge('crossAmount')} />
             <Input fieldClassName="span-2" aria-label="Other Charges" type="number" placeholder="Other Charges" {...charge('otherCharges')} />
-            <Input fieldClassName="span-2 parcel-form__total" aria-label="Total Amount" placeholder="Total Amount" readOnly value={v.total} />
-            <Input fieldClassName="span-2" aria-label="Amount Pending" className={pendingClass} placeholder="Amount Pending" readOnly value={v.pending} />
+            <Input fieldClassName="span-2 parcel-form__total" aria-label="Total Amount" placeholder="Total Amount" readOnly tabIndex={-1} value={v.total} />
+            <Input fieldClassName="span-2" aria-label="Amount Pending" className={pendingClass} placeholder="Amount Pending" readOnly tabIndex={-1} value={v.pending} />
             <Input fieldClassName="span-2" aria-label="Amount Paid" placeholder="Amount Paid" inputMode="decimal" value={v.amtPaid} onChange={(e) => paid(e.target.value)} />
             <Select fieldClassName="span-2" aria-label="Status" required {...text('status')}>
               {!update && <option value="">Status Of Amt</option>}
