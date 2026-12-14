@@ -20,7 +20,7 @@ const renderLogin = () =>
   );
 
 const submit = async (email: string, password: string) => {
-  if (email) await userEvent.type(screen.getByLabelText('Email'), email);
+  if (email) await userEvent.type(screen.getByLabelText('Username or Email'), email);
   if (password) await userEvent.type(screen.getByLabelText('Password'), password);
   await userEvent.click(screen.getByRole('button', { name: 'Login' }));
 };
@@ -36,14 +36,14 @@ describe('LoginPage (index.php)', () => {
   it('shows the ADMIN LOG IN card with the legacy fields', () => {
     renderLogin();
     expect(screen.getByRole('heading', { level: 1, name: 'ADMIN LOG IN' })).toBeInTheDocument();
-    const email = screen.getByLabelText('Email');
+    const email = screen.getByLabelText('Username or Email');
     expect(email).toHaveAttribute('type', 'text');
     expect(email).toHaveAttribute('placeholder', 'abc@abc.com');
     expect(email).toBeRequired();
     const password = screen.getByLabelText('Password');
     expect(password).toHaveAttribute('type', 'password');
     expect(password).toHaveAttribute('placeholder', '*****');
-    expect(password).toHaveAttribute('maxlength', '20');
+    expect(password).toHaveAttribute('maxlength', '72');
     expect(password).toBeRequired();
     expect(screen.queryByRole('button', { name: /show password/i })).toBeNull();
   });
@@ -63,6 +63,15 @@ describe('LoginPage (index.php)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Username/password incorrect');
     expect(screen.queryByText('home')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Login' })).toBeEnabled();
+  });
+
+  it('refuses a driver or trip assigner login', async () => {
+    api.post('/auth/login', { user: { ...USER, role: 'driver' } });
+    api.post('/auth/logout', {});
+    renderLogin();
+    await submit('ravi', 'drive-pass-1');
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot use the admin website');
+    expect(screen.queryByText('home')).not.toBeInTheDocument();
   });
 
   it('shows the server message for other failures', async () => {

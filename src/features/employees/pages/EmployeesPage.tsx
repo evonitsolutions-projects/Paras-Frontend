@@ -7,14 +7,14 @@ import { DataTable } from '../../../components/DataTable';
 import { useConfirm } from '../../../components/ConfirmDialog';
 import { employeeName, employeesApi } from '../../../api/employees';
 import { errorMessage } from '../../../api/http';
-import type { Employee, EmployeeDocKey } from '../../../types/hr';
+import { LOGIN_ROLE_LABELS, type Employee, type EmployeeDocKey } from '../../../types/hr';
 import { notify } from '../../../utils/notify';
 import { RangeForm } from '../../hr/components/RangeForm';
 import { DownloadLink } from '../../hr/components/DownloadLink';
 import { LoadError } from '../../hr/components/LoadError';
 import '../../hr/components/hr.css';
 
-type Row = Employee & { name: string; department: string; position: string };
+type Row = Employee & { name: string; department: string; position: string; loginText: string };
 
 const download = (e: Row, doc: EmployeeDocKey) =>
   (e[doc] ? <DownloadLink href={employeesApi.documentUrl(e.id, doc)} onDownload={() => employeesApi.download(e.id, doc)} /> : null);
@@ -31,7 +31,7 @@ export function EmployeesPage() {
     setLoading(true);
     try {
       const emps = await employeesApi.list(range);
-      setRows(emps.map((e) => ({ ...e, name: employeeName(e), department: e.departmentName || '-', position: e.positionName || '-' })));
+      setRows(emps.map((e) => ({ ...e, name: employeeName(e), department: e.departmentName || '-', position: e.positionName || '-', loginText: e.login ? `${e.login.username} (${LOGIN_ROLE_LABELS[e.login.role]})` : e.username })));
       setError('');
     } catch (e) {
       const message = errorMessage(e, 'Could not load employees');
@@ -64,7 +64,7 @@ export function EmployeesPage() {
     { accessorKey: 'monthlySalary', header: 'Salary' },
     { accessorKey: 'pan', header: 'PAN', enableSorting: false, cell: ({ row }) => download(row.original, 'pan') },
     { accessorKey: 'licence', header: 'License', enableSorting: false, cell: ({ row }) => download(row.original, 'licence') },
-    { accessorKey: 'username', header: 'Username' },
+    { accessorKey: 'loginText', header: 'Username' },
     {
       id: 'actions', header: 'Action', enableSorting: false,
       cell: ({ row }) => {

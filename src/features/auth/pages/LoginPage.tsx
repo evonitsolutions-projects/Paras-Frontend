@@ -55,12 +55,12 @@ export function LoginPage() {
           <form className="login__form" onSubmit={(e) => void onSubmit(e)}>
             {error && <div role="alert" className="login__error">{error}</div>}
             <div className="field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">Username or Email</label>
               <input id="email" name="email" type="text" className="control" placeholder="abc@abc.com" autoComplete="username" autoFocus required />
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input id="password" name="password" type="password" className="control" placeholder="*****" maxLength={20} autoComplete="current-password" required />
+              <input id="password" name="password" type="password" className="control" placeholder="*****" maxLength={72} autoComplete="current-password" required />
             </div>
             <button type="submit" name="login" className="btn btn--primary btn--block btn--lg" disabled={submitting} aria-busy={submitting || undefined}>Login</button>
           </form>

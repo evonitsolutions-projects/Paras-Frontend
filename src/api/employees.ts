@@ -3,13 +3,19 @@ import { apiDelete, apiGet, apiPut, http } from './http';
 import { num, str, type Raw } from './crud';
 import { downloadFile, fileUrl, toFormData } from './files';
 
+const toLogin = (raw: unknown): Employee['login'] => {
+  if (!raw) return null;
+  const l = raw as Raw;
+  return { username: str(l.username), role: str(l.role) as NonNullable<Employee['login']>['role'] };
+};
+
 export const toEmployee = (raw: unknown): Employee => {
   const r = raw as Raw;
   return {
     id: num(r.id), fname: str(r.fname), lname: str(r.lname), address: str(r.address), email: str(r.email), dob: str(r.dob),
     contactNumber: str(r.contactNumber), joinDate: str(r.joinDate), monthlySalary: num(r.monthlySalary),
     departmentId: num(r.departmentId), positionId: num(r.positionId), pan: str(r.pan), licence: str(r.licence),
-    username: str(r.username), departmentName: str(r.departmentName), positionName: str(r.positionName),
+    username: str(r.username), login: toLogin(r.login), departmentName: str(r.departmentName), positionName: str(r.positionName),
   };
 };
 

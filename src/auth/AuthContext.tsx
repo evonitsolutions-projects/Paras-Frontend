@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { authApi, type AuthUser } from '../api/auth';
-import { isApiError, onUnauthorized } from '../api/http';
+import { ApiError, isApiError, onUnauthorized } from '../api/http';
 import { notify } from '../utils/notify';
 
 export type { AuthUser };
@@ -20,6 +20,11 @@ export interface AuthContextValue {
 
 export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please log in again.';
 
+export const NOT_ADMIN_MESSAGE = 'This account cannot use the admin website.';
+
+/** The website is for admins; trip assigner and driver logins are refused. */
+const isAdmin = (u: AuthUser) => !u.role || u.role === 'admin';
+
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 /** The session lives in the backend's httpOnly cookie; this provider only mirrors who is logged in. */
@@ -32,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     authApi.me().then(
-      (u) => { if (alive) { setUser(u); setStatus('authenticated'); } },
+      (u) => { if (alive) { setUser(isAdmin(u) ? u : null); setStatus(isAdmin(u) ? 'authenticated' : 'anonymous'); } },
       () => { if (alive) { setUser(null); setStatus('anonymous'); } },
     );
     return () => { alive = false; };
@@ -48,6 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     try {
       const u = await authApi.login(email, password);
+      if (!isAdmin(u)) {
+        await authApi.logout().catch(() => undefined);
+        throw new ApiError(403, 'ROLE_NOT_ALLOWED', NOT_ADMIN_MESSAGE);
+      }
       setUser(u);
       setStatus('authenticated');
       return true;

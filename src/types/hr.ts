@@ -1,4 +1,8 @@
 /** Legacy `employee` row. `pan` and `licence` are stored file names ('' = none), downloaded through the API. */
+/** Employee roles that can have an app login. */
+export type LoginRole = 'trip_assigner' | 'driver';
+export const LOGIN_ROLE_LABELS: Record<LoginRole, string> = { trip_assigner: 'Trip Sheet Assigner', driver: 'Driver' };
+
 export interface Employee {
   id: number;
   fname: string;
@@ -17,11 +21,18 @@ export interface Employee {
   licence: string;
   /** Legacy column; no page ever sets it. The legacy `password` column is deliberately not carried over. */
   username: string;
+  /** null when the employee cannot sign in. The password is never sent to the browser. */
+  login: { username: string; role: LoginRole } | null;
   /** Joined names sent by the API ('' when the department / position is missing). */
   departmentName: string;
   positionName: string;
 }
-export type EmployeeInput = Omit<Employee, 'id' | 'pan' | 'licence' | 'username' | 'departmentName' | 'positionName'>;
+export type EmployeeInput = Omit<Employee, 'id' | 'pan' | 'licence' | 'username' | 'login' | 'departmentName' | 'positionName'> & {
+  /** App login. Left out = unchanged; loginRole '' removes it; a blank password keeps the current one. */
+  loginRole?: LoginRole | '';
+  loginUsername?: string;
+  loginPassword?: string;
+};
 export type EmployeeDocKey = 'pan' | 'licence';
 /** PAN / licence files chosen on the add form. */
 export type EmployeeFiles = Partial<Record<EmployeeDocKey, File>>;

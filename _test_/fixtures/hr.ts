@@ -23,7 +23,7 @@ export const VEHICLES: Vehicle[] = [
 
 const emp = (id: number, fname: string, lname: string, departmentId: number, positionId: number, rest: Partial<Employee> = {}): Employee => ({
   id, fname, lname, address: 'Ahmedabad, Gujarat', email: `${fname.toLowerCase()}@example.com`, dob: '1985-03-0' + String(id), contactNumber: `98250123${String(id).padStart(2, '0')}`,
-  joinDate: '2020-01-01', monthlySalary: 15000 + id * 100, departmentId, positionId, pan: `pan-${id}.pdf`, licence: '', username: '',
+  joinDate: '2020-01-01', monthlySalary: 15000 + id * 100, departmentId, positionId, pan: `pan-${id}.pdf`, licence: '', username: '', login: null,
   departmentName: DEPARTMENTS.find((d) => d.id === departmentId)!.name, positionName: POSITIONS.find((p) => p.id === positionId)!.name,
   ...rest,
 });
@@ -76,7 +76,9 @@ export function mockEmployees(seed: Employee[] = EMPLOYEES) {
       id, fname: f.fname!, lname: f.lname!, address: f.address!, email: f.email ?? '', dob: f.dob!, contactNumber: f.contactNumber ?? '',
       joinDate: f.joinDate!, monthlySalary: Number(f.monthlySalary), departmentId, positionId,
       pan: f.pan ? `stored-${f.pan.replace('file:', '')}` : prev?.pan ?? '', licence: f.licence ? `stored-${f.licence.replace('file:', '')}` : prev?.licence ?? '',
-      username: prev?.username ?? '', departmentName: DEPARTMENTS.find((d) => d.id === departmentId)?.name ?? '', positionName: POSITIONS.find((p) => p.id === positionId)?.name ?? '',
+      username: prev?.username ?? '',
+      login: f.loginRole ? { username: f.loginUsername!, role: f.loginRole as 'driver' } : f.loginRole === '' ? null : prev?.login ?? null,
+      departmentName: DEPARTMENTS.find((d) => d.id === departmentId)?.name ?? '', positionName: POSITIONS.find((p) => p.id === positionId)?.name ?? '',
     };
   };
   api.get('/employees', (req) => {

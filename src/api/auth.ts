@@ -1,7 +1,7 @@
 import { apiGet, apiPost } from './http';
 
-/** The logged-in admin as returned by the backend (`username` mirrors `email`). */
-export interface AuthUser { id: number; email: string; username: string }
+/** The logged-in user as returned by the backend (`username` mirrors `email`; it need not be an email address). */
+export interface AuthUser { id: number; email: string; username: string; role?: string }
 
 export const authApi = {
   /** POST /auth/login. Rejects with ApiError 401 (INVALID_CREDENTIALS) on a bad email/password. */
