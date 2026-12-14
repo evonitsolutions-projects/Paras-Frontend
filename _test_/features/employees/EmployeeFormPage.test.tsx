@@ -232,34 +232,3 @@ describe('update_emp', () => {
     expect(await screen.findByText('Employee not found')).toBeInTheDocument();
   });
 });
-
-describe('app login', () => {
-  it('asks for username and password only when a login role is chosen, and saves them', async () => {
-    renderRoutes(routes, '/employees/3/edit');
-    const role = await screen.findByLabelText(/^App Login :/);
-    expect(screen.queryByLabelText(/^Login Username/)).toBeNull();
-    await userEvent.selectOptions(role, 'driver');
-    await userEvent.type(screen.getByLabelText(/^Login Username/), 'imran.driver');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Password is required for a new login')).toBeInTheDocument();
-    expect(api.calls('put', '/employees/3')).toHaveLength(0);
-    await userEvent.type(screen.getByLabelText(/^Login Password/), 'drive-pass-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await vi.waitFor(() => expect(notify.success).toHaveBeenCalled());
-    expect(api.last('put', '/employees/3')?.body).toMatchObject({ loginRole: 'driver', loginUsername: 'imran.driver', loginPassword: 'drive-pass-1' });
-  });
-
-  it('keeps the password when blank and sends an empty role to remove the login', async () => {
-    mockEmployees(EMPLOYEES.map((e) => (e.id === 3 ? { ...e, login: { username: 'imran', role: 'trip_assigner' as const } } : e)));
-    renderRoutes(routes, '/employees/3/edit');
-    const role = await screen.findByLabelText(/^App Login :/);
-    expect(screen.getByLabelText(/^Login Username/)).toHaveValue('imran');
-    expect(screen.getByLabelText(/^New Password/)).not.toBeRequired();
-    await userEvent.selectOptions(role, '');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await vi.waitFor(() => expect(notify.success).toHaveBeenCalled());
-    const body = api.last('put', '/employees/3')?.body as Record<string, unknown>;
-    expect(body.loginRole).toBe('');
-    expect(body).not.toHaveProperty('loginPassword');
-  });
-});

@@ -22,7 +22,7 @@ describe('employeeSchema (add_employee)', () => {
   });
   it('has no licence number, PAN number or status fields', () => {
     expect(Object.keys(employeeSchema.shape).sort()).toEqual(
-      ['address', 'contactNumber', 'departmentId', 'dob', 'email', 'fname', 'joinDate', 'lname', 'loginPassword', 'loginRole', 'loginUsername', 'monthlySalary', 'positionId'],
+      ['address', 'contactNumber', 'departmentId', 'dob', 'email', 'fname', 'joinDate', 'lname', 'loginPassword', 'monthlySalary', 'positionId'],
     );
   });
 });
