@@ -58,8 +58,8 @@ describe('E2E findings', () => {
       expect(print).toMatch(/\.parcel-receipt \{[^}]*break-inside: avoid/);
     });
     it('is compact enough for 3 copies per sheet: small type, tight cells, smaller QR code, no screen width cap', () => {
-      // Measured in Chrome (page.pdf A4): one copy is ~1/3 of the 285mm printable height at these sizes.
-      expect(print).toMatch(/\.parcel-receipt \{[^}]*font-size: (9|9\.5|10)px/);
+      // Measured in Chrome (print to PDF, A4): at 11px all 3 copies stay on ONE page even with 3 materials, long names and an invoice.
+      expect(print).toMatch(/\.parcel-receipt \{[^}]*font-size: (9|9\.5|10|10\.5|11)px/);
       expect(print).toMatch(/\.parcel-receipt th, \.parcel-receipt td \{[^}]*padding: [01](px)? \d/);
       expect(print).toMatch(/\.parcel-receipt__qr \{[^}]*width: [3-5]\dpx/);
       expect(print).toMatch(/\.parcel-receipts \{[^}]*max-width: none/);

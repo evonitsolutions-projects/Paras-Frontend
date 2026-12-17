@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { Parcel } from '../../../types/parcel';
 import { FIXED_CHARGE } from '../../../utils/calcParcelTotal';
 import { packageCount, splitSlots } from '../../../utils/parcelSlots';
+import logo from '../../../assets/paras-logo.png';
 import { QrCode } from './QrCode';
 
 const ROUTE = 'H.Bagewadi, M.K.Hubli, Itagi cross, Kittur, Haliyal, Khanapur, Nandgad, Bidi, Linganmath, Kakkeri, Bailhongal, Alanavar, Nesargi,Yaragatti,Munavalli.';
@@ -13,27 +14,32 @@ const statusText = (s: number) => (s === 1 ? 'To Pay' : s === 2 ? 'Paid' : 'Due'
 function Copy({ parcel: p }: { parcel: Parcel }) {
   const materials = splitSlots(p.material);
   const packages = splitSlots(p.noOfPackage);
+  // Unused charges print blank, like the paper receipt (freight, service tax and the total always show).
+  const blank0 = (n: number): string | number => (n === 0 ? '' : n);
   const rows: [string, string | number, boolean?][] = [
     ['freight charges:', p.freight],
-    ['Hamali:', p.hamali],
+    ['Hamali:', blank0(p.hamali)],
     ['Service tax:', FIXED_CHARGE],
-    ['cross Amount', p.crossAmount],
-    ['other charges:', p.otherCharges],
+    ['cross Amount', blank0(p.crossAmount)],
+    ['other charges:', blank0(p.otherCharges)],
     ['Total Amount:', p.total],
     ['Status Of Amount', statusText(p.statusOfAmount), true],
   ];
   return (
     <article className="parcel-receipt" aria-label="Lorry receipt">
       <header className="parcel-receipt__head">
-        <div>
-          <h2>PARAS ROADLINES</h2>
-          <div>GSTIN: 29DLJPP1094Q1Z4</div>
+        <div className="parcel-receipt__brand">
+          <img src={logo} alt="" className="parcel-receipt__logo" />
+          <div>
+            <h2>PARAS ROADLINES</h2>
+            <div>GSTIN: 29DLJPP1094Q1Z4</div>
+          </div>
         </div>
+        <QrCode text={JSON.stringify({ Lr: String(p.id), isOnline: 1 })} />
         <div className="parcel-receipt__addr">
           <div>Shop NO.9/10, Karanjimath Complex,Raviwar Peth,Belgavi</div>
           <div>Mobile Number :- 9148598355, 9945390155</div>
         </div>
-        <QrCode text={JSON.stringify({ Lr: String(p.id), isOnline: 1 })} />
       </header>
       <div className="parcel-receipt__parties">
         <div>
