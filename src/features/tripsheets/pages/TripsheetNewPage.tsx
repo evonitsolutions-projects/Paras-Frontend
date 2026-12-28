@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'r
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/PageHeader';
 import { Card } from '../../../components/Card';
-import { Input, Select } from '../../../components/FormField';
+import { FormField, Input, Select } from '../../../components/FormField';
+import { AsyncSelect, type Option } from '../../../components/AsyncSelect';
 import { parcelsApi } from '../../../api/parcels';
-import { tripsheetsApi } from '../../../api/tripsheets';
+import { tripsheetsApi, type PersonOption } from '../../../api/tripsheets';
 import { vehiclesApi } from '../../../api/vehicles';
 import { errorMessage } from '../../../api/http';
 import type { Parcel } from '../../../types/parcel';
@@ -25,6 +26,11 @@ function splitLrNumbers(input: string): string[] {
   return [...new Set(input.split(',').map((s) => s.trim()).filter(Boolean))];
 }
 
+/** The employee position hamali workers are listed from (the server matches it as a prefix: HAMAL, HAMALI). */
+const HAMALI_POSITION = 'hamal';
+const toOptions = (people: PersonOption[], exclude?: Option | null): Option[] =>
+  people.filter((x) => !exclude || x.name.trim().toLowerCase() !== String(exclude.label).trim().toLowerCase()).map((x) => ({ value: x.id, label: x.name }));
+
 /** add_tripsheet: reached from the Day Book. One form wraps the trip fields and the unassigned-parcel table. */
 export function TripsheetNewPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -40,6 +46,10 @@ export function TripsheetNewPage() {
   /** Parcels the LR box ticked itself (not already ticked); only those are taken back when the number is deleted. */
   const [lrOwned, setLrOwned] = useState<ReadonlySet<number>>(new Set());
   const { submitting, guard } = useSubmitting();
+  // Driver and hamali workers are picked from the employee lists (type to search), never typed free.
+  const [driver, setDriver] = useState<Option | null>(null);
+  const [hamali1, setHamali1] = useState<Option | null>(null);
+  const [hamali2, setHamali2] = useState<Option | null>(null);
 
   const loadParcels = useCallback(async () => {
     setLoading(true);
@@ -100,11 +110,12 @@ export function TripsheetNewPage() {
     const fd = new FormData(form);
     const parcelIds = selectedIds;
     if (parcelIds.length === 0) { notify.error('Please select at least one parcel'); return; }
+    if (!driver) { notify.error('Please select the driver from the list'); return; }
     let assigned: number[];
     try {
       ({ assigned } = await tripsheetsApi.assign({
-        vehicleId: Number(fd.get('vehicle_id')), parcelIds, assignedDate: text(fd, 'date'), driverName: text(fd, 'driver'),
-        hamali1: text(fd, 'hamali'), hamali2: text(fd, 'hamali1'), diesel: num(fd.get('diesel')), toll: num(fd.get('toll')), hamaliCharge: num(fd.get('hcharge')),
+        vehicleId: Number(fd.get('vehicle_id')), parcelIds, assignedDate: text(fd, 'date'), driverName: String(driver.label),
+        hamali1: hamali1 ? String(hamali1.label) : '', hamali2: hamali2 ? String(hamali2.label) : '', diesel: num(fd.get('diesel')), toll: num(fd.get('toll')), hamaliCharge: num(fd.get('hcharge')),
       }));
     } catch (err) {
       notify.error(errorMessage(err, 'Could not assign parcels'));
@@ -115,6 +126,9 @@ export function TripsheetNewPage() {
     if (assigned.length === 0) notify.error('The selected parcels are already on a trip');
     else notify.success('Parcel Assigned To Trip..');
     setFormKey((k) => k + 1);
+    setDriver(null);
+    setHamali1(null);
+    setHamali2(null);
     clearPicks();
     await loadParcels();
   };
@@ -134,17 +148,42 @@ export function TripsheetNewPage() {
           <section className="form-section">
             <h2 className="form-section__title">Trip details</h2>
             <div className="form-grid">
-              <Select name="vehicle_id" aria-label="Select Vehicle" required defaultValue="">
-                <option value="">Select Vehicle</option>
-                {vehicles.map((v) => <option key={v.id} value={v.id}>{`${v.vehicleNo}:${v.type}`}</option>)}
-              </Select>
-              <Input name="driver" placeholder="Driver Name" aria-label="Driver Name" required />
-              <Input name="hamali" placeholder="hamali Name1" aria-label="hamali Name1" />
-              <Input name="hamali1" placeholder="hamali Name2" aria-label="hamali Name2" />
-              <Input name="diesel" placeholder="Diesel Charges" aria-label="Diesel Charges" inputMode="decimal" required />
-              <Input name="toll" placeholder="Toll Charges" aria-label="Toll Charges" inputMode="decimal" />
-              <Input name="hcharge" placeholder="hamali Charges" aria-label="hamali Charges" inputMode="decimal" required />
-              <Input name="date" type="date" aria-label="Trip date" required defaultValue={todayYmd()} />
+              <FormField label="Vehicle" required>
+                <Select name="vehicle_id" aria-label="Select Vehicle" defaultValue="">
+                  <option value="">Select Vehicle</option>
+                  {vehicles.map((v) => <option key={v.id} value={v.id}>{`${v.vehicleNo}:${v.type}`}</option>)}
+                </Select>
+              </FormField>
+              <FormField label="Driver Name" required>
+                <AsyncSelect
+                  placeholder="Driver Name" aria-label="Driver Name" value={driver} onChange={setDriver} onClear={() => setDriver(null)}
+                  loadOptions={(q) => tripsheetsApi.drivers(q).then((r) => toOptions(r))}
+                />
+              </FormField>
+              <FormField label="Hamali Name 1">
+                <AsyncSelect
+                  placeholder="hamali Name1" aria-label="hamali Name1" value={hamali1} onChange={setHamali1} onClear={() => setHamali1(null)}
+                  loadOptions={(q) => tripsheetsApi.employees(q, HAMALI_POSITION).then((r) => toOptions(r, hamali2))}
+                />
+              </FormField>
+              <FormField label="Hamali Name 2">
+                <AsyncSelect
+                  placeholder="hamali Name2" aria-label="hamali Name2" value={hamali2} onChange={setHamali2} onClear={() => setHamali2(null)}
+                  loadOptions={(q) => tripsheetsApi.employees(q, HAMALI_POSITION).then((r) => toOptions(r, hamali1))}
+                />
+              </FormField>
+              <FormField label="Diesel Charges" required>
+                <Input name="diesel" placeholder="Diesel Charges" aria-label="Diesel Charges" inputMode="decimal" />
+              </FormField>
+              <FormField label="Toll Charges">
+                <Input name="toll" placeholder="Toll Charges" aria-label="Toll Charges" inputMode="decimal" />
+              </FormField>
+              <FormField label="Hamali Charges" required>
+                <Input name="hcharge" placeholder="hamali Charges" aria-label="hamali Charges" inputMode="decimal" />
+              </FormField>
+              <FormField label="Trip date" required>
+                <Input name="date" type="date" aria-label="Trip date" defaultValue={todayYmd()} />
+              </FormField>
             </div>
           </section>
           <section className="form-section">

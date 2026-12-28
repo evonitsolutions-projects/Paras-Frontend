@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../../src/auth/AuthContext';
@@ -8,8 +8,8 @@ import { Sidebar } from '../../../src/components/layout/Sidebar';
 import { menuConfig, flattenMenu } from '../../../src/components/layout/menuConfig';
 import { api } from '../../helpers/mockApi';
 
-const renderLayout = (path = '/') => {
-  api.login();
+const renderLayout = (path = '/', user?: { id: number; email: string; username: string; role?: string }) => {
+  api.login(user);
   return render(
     <ThemeProvider>
       <AuthProvider>
@@ -110,10 +110,21 @@ describe('AppLayout', () => {
   it('has the legacy navbar: title link, fullscreen toggle and a user menu with only Logout', async () => {
     renderLayout('/');
     expect(screen.getByRole('link', { name: 'Transport Management System' })).toHaveAttribute('href', '/');
-    const user = screen.getByRole('button', { name: /user menu/i });
-    expect(user).toHaveTextContent('');
+    const user = await screen.findByRole('button', { name: /user menu/i });
+    await waitFor(() => expect(user).toHaveTextContent('Admin'));
     await userEvent.click(user);
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Logout']);
+    expect(screen.getByLabelText('Signed in as Admin')).toHaveTextContent('admin@example.test');
+  });
+
+  it('shows Manager (with the login name) when a manager is signed in, Admin otherwise', async () => {
+    renderLayout('/parcels', { id: 7, email: 'mgr@example.test', username: 'mgr@example.test', role: 'manager' });
+    const user = await screen.findByRole('button', { name: /user menu/i });
+    await waitFor(() => expect(user).toHaveTextContent('Manager'));
+    expect(user).toHaveTextContent('mgr@example.test');
+    expect(user).not.toHaveTextContent('Admin');
+    await userEvent.click(user);
+    expect(screen.getByLabelText('Signed in as Manager')).toBeInTheDocument();
   });
 
   it('toggles fullscreen from the navbar', async () => {

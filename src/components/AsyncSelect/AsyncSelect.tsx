@@ -6,6 +6,8 @@ export interface Option { value: string | number; label: string }
 interface Props {
   loadOptions: (query: string) => Promise<Option[]>;
   onChange: (option: Option) => void;
+  /** Called when the user edits the text, so a previously chosen option is no longer the value. */
+  onClear?: () => void;
   value?: Option | null;
   placeholder?: string;
   debounceMs?: number;
@@ -16,7 +18,7 @@ interface Props {
   'aria-describedby'?: string;
 }
 
-export function AsyncSelect({ loadOptions, onChange, value, placeholder = 'Search...', debounceMs = 250, id, disabled, ...aria }: Props) {
+export function AsyncSelect({ loadOptions, onChange, onClear, value, placeholder = 'Search...', debounceMs = 250, id, disabled, ...aria }: Props) {
   const uid = useId();
   const listId = `${uid}-list`;
   const [text, setText] = useState(value?.label ?? '');
@@ -28,7 +30,8 @@ export function AsyncSelect({ loadOptions, onChange, value, placeholder = 'Searc
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const loadRef = useRef(loadOptions);
   useEffect(() => { loadRef.current = loadOptions; });
-  useEffect(() => { setText(value?.label ?? ''); }, [value]);
+  // A chosen option fills the box; clearing the value (e.g. when the user edits the text) must not wipe what is being typed.
+  useEffect(() => { if (value) setText(value.label); }, [value]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const search = (q: string, delay: number) => {
@@ -96,7 +99,7 @@ export function AsyncSelect({ loadOptions, onChange, value, placeholder = 'Searc
         onFocus={openList}
         onClick={openList}
         onBlur={() => { setOpen(false); reqId.current++; }}
-        onChange={(e) => { setText(e.target.value); setOpen(true); search(e.target.value, debounceMs); }}
+        onChange={(e) => { setText(e.target.value); setOpen(true); onClear?.(); search(e.target.value, debounceMs); }}
         onKeyDown={onKeyDown}
         {...aria}
       />

@@ -24,8 +24,19 @@ const toVehicleTotal = (raw: unknown): VehicleTripTotal => {
 
 const ids = (v: unknown): number[] => (Array.isArray(v) ? v.map(num) : []);
 
+/** One person in the driver / hamali pickers. */
+export interface PersonOption { id: number; name: string }
+const toPeople = (raw: unknown): PersonOption[] => (Array.isArray(raw) ? raw.map((x) => ({ id: num((x as Raw).id), name: str((x as Raw).name) })) : []);
+
 /** Tripsheets (table add_tripsheet, one row per parcel on a vehicle): /api/tripsheets. */
 export const tripsheetsApi = {
+  /** GET /tripsheets/drivers[?q=]: employees whose position is Driver (or that have a driver login); q = typed name fragment. */
+  drivers: async (q = ''): Promise<PersonOption[]> => toPeople(await apiGet<unknown[]>('/tripsheets/drivers', q ? { q } : undefined)),
+  /** GET /tripsheets/employees[?q=&position=]: employees; position "hamal" keeps the hamali workers. */
+  employees: async (q = '', position = ''): Promise<PersonOption[]> => {
+    const params = { ...(q ? { q } : {}), ...(position ? { position } : {}) };
+    return toPeople(await apiGet<unknown[]>('/tripsheets/employees', Object.keys(params).length ? params : undefined));
+  },
   /**
    * add_tripsheet: one row per parcel (the trip fields repeat). Parcels already on a trip (or unknown) are skipped;
    * assigned parcels get parcel_status 2. All in one transaction on the backend.

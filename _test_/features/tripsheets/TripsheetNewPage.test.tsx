@@ -8,9 +8,26 @@ import { PARCELS, VEHICLES, parcel } from '../../fixtures/parcels';
 
 vi.mock('../../../src/utils/notify', () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
+const DRIVERS = [{ id: 1, name: 'Ramesh' }, { id: 2, name: 'Suresh' }];
+const HAMALI = [{ id: 11, name: 'Ganesh' }, { id: 12, name: 'Bassu' }];
+
+/** The pickers' lists: drivers by `q`, employees by `q` and `position` (the position filter is asserted by the tests). */
+function mockPeople() {
+  const by = (list: { id: number; name: string }[], q: unknown) => list.filter((x) => x.name.toLowerCase().includes(String(q ?? '').toLowerCase()));
+  api.get('/tripsheets/drivers', (req) => [200, by(DRIVERS, req.params.q)]);
+  api.get('/tripsheets/employees', (req) => [200, by(HAMALI, req.params.q)]);
+}
+
+/** Opens a picker and clicks the named person in its list. */
+async function pick(label: string, name: string) {
+  await userEvent.click(screen.getByRole('combobox', { name: label }));
+  await userEvent.click(await screen.findByRole('option', { name }));
+}
+
 /** GET /tripsheets/unassigned serves `free`; POST /tripsheets moves the ticked ids out of it. */
 function mockAssign() {
   const state = { free: PARCELS.filter((p) => p.parcelStatus === 1) };
+  mockPeople();
   api.get('/vehicles/available', VEHICLES);
   api.get('/tripsheets/unassigned', () => [200, state.free]);
   api.post('/tripsheets', (req) => {
@@ -33,7 +50,7 @@ const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').sli
 
 async function fill(vehicleId = '1') {
   await userEvent.selectOptions(screen.getByLabelText('Select Vehicle'), vehicleId);
-  await userEvent.type(screen.getByPlaceholderText('Driver Name'), 'Ramesh');
+  await pick('Driver Name', 'Ramesh');
   await userEvent.type(screen.getByPlaceholderText('Diesel Charges'), '3000');
   await userEvent.type(screen.getByPlaceholderText('hamali Charges'), '500');
 }
@@ -46,8 +63,11 @@ describe('TripsheetNewPage (add_tripsheet)', () => {
     for (const ph of ['Driver Name', 'hamali Name1', 'hamali Name2', 'Diesel Charges', 'Toll Charges', 'hamali Charges']) {
       expect(screen.getByPlaceholderText(ph)).toBeInTheDocument();
     }
-    expect(screen.getByPlaceholderText('Driver Name')).toBeRequired();
-    expect(screen.getByPlaceholderText('hamali Name1')).not.toBeRequired();
+    expect(screen.getByRole('combobox', { name: 'Driver Name' })).toBeInTheDocument();
+    // Every trip field has a visible label, so the boxes line up under the same kind of heading as Vehicle.
+    for (const l of ['Vehicle', 'Driver Name', 'Hamali Name 1', 'Hamali Name 2', 'Diesel Charges', 'Toll Charges', 'Hamali Charges', 'Trip date']) {
+      expect(screen.getByText(l, { selector: 'label' })).toBeInTheDocument();
+    }
     expect(screen.getByPlaceholderText('Toll Charges')).not.toBeRequired();
     expect(screen.getByLabelText('Trip date')).toHaveValue('2026-11-21');
     expect(screen.getByRole('button', { name: 'Assign' })).toHaveAttribute('type', 'submit');
@@ -104,7 +124,7 @@ describe('TripsheetNewPage (add_tripsheet)', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select 103' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select 102' }));
     await fill();
-    await userEvent.type(screen.getByPlaceholderText('hamali Name1'), 'Ganesh');
+    await pick('hamali Name1', 'Ganesh');
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Select 103' })).toBeNull());
     expect(api.calls('post', '/tripsheets')).toHaveLength(1);
@@ -117,6 +137,40 @@ describe('TripsheetNewPage (add_tripsheet)', () => {
     expect(screen.queryByRole('checkbox', { name: 'Select 102' })).toBeNull();
     expect(screen.getByPlaceholderText('Driver Name')).toHaveValue('');
     expect(api.calls('get', '/tripsheets/unassigned')).toHaveLength(2);
+  });
+
+  it('driver and hamali are picked from the lists (typing searches); hamali asks only for the Hamal position and never repeats', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('option', { name: 'MH12AB1234:Tempo' });
+    const driver = screen.getByRole('combobox', { name: 'Driver Name' });
+    await userEvent.type(driver, 'sur');
+    expect(await screen.findByRole('option', { name: 'Suresh' })).toBeInTheDocument();
+    // The list narrows once typing pauses and the server answers.
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Ramesh' })).toBeNull());
+    expect(api.calls('get', '/tripsheets/drivers').some((c) => c.params.q === 'sur')).toBe(true);
+    await userEvent.click(screen.getByRole('option', { name: 'Suresh' }));
+    expect(driver).toHaveValue('Suresh');
+
+    await pick('hamali Name1', 'Ganesh');
+    expect(api.calls('get', '/tripsheets/employees').every((c) => c.params.position === 'hamal')).toBe(true);
+    await userEvent.click(screen.getByRole('combobox', { name: 'hamali Name2' }));
+    expect(await screen.findByRole('option', { name: 'Bassu' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Ganesh' })).toBeNull();
+  });
+
+  it('refuses to assign without a driver chosen from the list, even if text was typed', async () => {
+    mockAssign();
+    renderPage(<TripsheetNewPage />);
+    await screen.findByRole('option', { name: 'MH12AB1234:Tempo' });
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select 103' }));
+    await userEvent.selectOptions(screen.getByLabelText('Select Vehicle'), '1');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Driver Name' }), 'Somebody Else');
+    await userEvent.type(screen.getByPlaceholderText('Diesel Charges'), '3000');
+    await userEvent.type(screen.getByPlaceholderText('hamali Charges'), '500');
+    await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    expect(notify.error).toHaveBeenCalledWith('Please select the driver from the list');
+    expect(api.calls('post', '/tripsheets')).toHaveLength(0);
   });
 
   it('says so when every ticked parcel was already on a trip (skipped by the backend)', async () => {
@@ -165,6 +219,7 @@ describe('TripsheetNewPage (add_tripsheet)', () => {
       parcel({ id: 90601, toCity: 'KITTUR' }),
     ];
     const mockFree = () => {
+      mockPeople();
       api.get('/vehicles/available', VEHICLES);
       api.get('/tripsheets/unassigned', FREE);
       api.post('/tripsheets', (req) => [201, { assigned: (req.body as { parcelIds: number[] }).parcelIds, skipped: [] }]);
