@@ -1,6 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { ParcelsPage } from '../../../src/features/parcels/pages/ParcelsPage';
+import { ConfirmProvider } from '../../../src/components/ConfirmDialog';
 import { notify } from '../../../src/utils/notify';
 import { renderPage } from '../renderPage';
 import { api } from '../../helpers/mockApi';
@@ -170,5 +172,32 @@ describe('ParcelsPage (Day Book)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await vi.waitFor(() => expect(footer()).toHaveTextContent('of 30'));
     expect(screen.queryByText('Database unavailable')).toBeNull();
+  });
+});
+
+describe('ParcelsPage as a manager', () => {
+  const row = (id: number, mine: boolean, addedBy: string) => ({ ...MANY_PARCELS[0], id, mine, addedBy });
+
+  it('starts with the manager\'s own parcels, offers All managers, and only lets them change their own', async () => {
+    const { AuthContext } = await import('../../../src/auth/AuthContext');
+    const manager = {
+      status: 'authenticated' as const, isAuthenticated: true, user: { id: 11, email: 'm1@x.test', username: 'm1@x.test', role: 'manager' },
+      login: async () => true, logout: async () => undefined,
+    };
+    api.get('/parcels', (req) => [200, {
+      rows: req.params.scope === 'all' ? [row(5, true, 'm1@x.test'), row(6, false, 'm2@x.test')] : [row(5, true, 'm1@x.test')],
+      total: req.params.scope === 'all' ? 2 : 1, page: 1, limit: 25,
+    }]);
+    render(<AuthContext.Provider value={manager}><ConfirmProvider><MemoryRouter><ParcelsPage /></MemoryRouter></ConfirmProvider></AuthContext.Provider>);
+
+    await screen.findByRole('link', { name: 'Edit 5' });
+    expect(api.calls('get', '/parcels')[0]?.params).toMatchObject({ scope: 'mine' });
+    await userEvent.selectOptions(screen.getByLabelText('Show'), 'all');
+    await screen.findByText('m2@x.test');
+    expect(api.calls('get', '/parcels').at(-1)?.params).toMatchObject({ scope: 'all' });
+    expect(screen.getByRole('link', { name: 'Print 6' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Edit 6' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete 6' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Edit 5' })).toBeInTheDocument();
   });
 });

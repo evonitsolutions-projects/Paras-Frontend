@@ -6,12 +6,14 @@ import { Card } from '../../../components/Card';
 import { customersApi } from '../../../api/customers';
 import { notify } from '../../../utils/notify';
 import type { Customer } from '../../../types/masters';
-import { PlainTable, RowActions, useMasterList, useSubmitting, type PlainColumn } from '../../masters/components';
+import { useIsManager } from '../../../auth/useAuth';
+import { PlainTable, RowActions, stampColumns, useMasterList, useSubmitting, type PlainColumn } from '../../masters/components';
 import { MemberFields } from '../components/MemberFields';
 import { readMember } from '../components/memberInput';
 
 export function MembersPage() {
   const { rows, loading, error, reload, retry, remove } = useMasterList(customersApi, 'Delete Member');
+  const isManager = useIsManager();
   const [formKey, setFormKey] = useState(0);
   const { submitting, guard } = useSubmitting();
   const printRef = useRef<HTMLDivElement>(null);
@@ -43,7 +45,8 @@ export function MembersPage() {
     { header: 'Email', cell: (c) => c.email },
     { header: 'Landmark', cell: (c) => c.landmark },
     { header: 'City', cell: (c) => c.city },
-    { header: 'Action', cell: (c) => <RowActions label={c.name} editTo={`/members/${c.id}/edit`} onDelete={() => void remove(c)} /> },
+    ...stampColumns<Customer>(!isManager),
+    { header: 'Action', cell: (c) => <RowActions label={c.name} editTo={`/members/${c.id}/edit`} {...(isManager ? {} : { onDelete: () => void remove(c) })} /> },
   ];
 
   return (

@@ -31,6 +31,7 @@ export const toParcel = (raw: unknown): Parcel => {
     amtPending: num(r.amtPending),
     statusOfAmount: (num(r.statusOfAmount) === 1 ? 1 : 2) as PaymentStatus,
     parcelStatus: (num(r.parcelStatus) === 2 ? 2 : 1) as ParcelStatus,
+    ...(typeof r.mine === 'boolean' ? { mine: r.mine, addedBy: str(r.addedBy) } : {}),
   };
 };
 

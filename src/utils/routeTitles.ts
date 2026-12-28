@@ -1,4 +1,5 @@
 const EXACT: Record<string, string> = {
+  '/activity': 'Activity Log',
   '/': 'Dashboard',
   '/parcels': 'Parcel List',
   '/parcels/new': 'Add Parcel',
@@ -20,6 +21,7 @@ const EXACT: Record<string, string> = {
   '/salary/details': 'View Salary Details',
   '/members': 'Add Customer',
   '/materials': 'Add Material',
+  '/cities': 'Add City',
   '/groups': 'Create Group',
   '/groups/members': 'Add Member in Group',
   '/sms/send': 'Send Message',

@@ -37,10 +37,13 @@ export interface Parcel {
   amtPending: number;
   statusOfAmount: PaymentStatus;
   parcelStatus: ParcelStatus;
+  /** Manager list only: the manager who entered it, and whether it is theirs (only theirs can be changed). */
+  addedBy?: string;
+  mine?: boolean;
 }
 
 /** What the form submits. Total, pending and parcel status are owned by the api. */
-export type ParcelInput = Omit<Parcel, 'id' | 'total' | 'amtPending' | 'parcelStatus'>;
+export type ParcelInput = Omit<Parcel, 'id' | 'total' | 'amtPending' | 'parcelStatus' | 'addedBy' | 'mine'>;
 
 /** Sort keys the backend accepts for GET /parcels (PARCEL_SORT_KEYS); DataTable column ids must match them. */
 export type ParcelSortKey =
@@ -55,6 +58,8 @@ export interface ParcelQuery {
   from?: string;
   to?: string;
   search?: string;
+  /** Managers: 'all' also lists the other managers' parcels (default: only their own). */
+  scope?: 'mine' | 'all';
   page?: number;
   limit?: number;
   sort?: string;

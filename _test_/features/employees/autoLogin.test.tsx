@@ -32,7 +32,9 @@ describe('loginRoleFor', () => {
     expect(loginRoleFor('DRIVER', 'HAMAL')).toBe('driver');
     expect(loginRoleFor('VEHICLE STAFF', 'DRIVER')).toBe('driver');
     expect(loginRoleFor('Trip Sheet Assigner', 'DRIVER')).toBe('trip_assigner');
-    expect(loginRoleFor('OFFICE', 'MANAGER')).toBe('');
+    expect(loginRoleFor('OFFICE', 'MANAGER')).toBe('manager');
+    expect(loginRoleFor('DRIVER', 'Manager')).toBe('driver');
+    expect(loginRoleFor('OFFICE', 'HELPER')).toBe('');
   });
 });
 

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, UserRound } from 'lucide-react';
 import { BrandMark } from './BrandMark';
-import { menuConfig, isGroup, type MenuGroup } from './menuConfig';
+import { AuthContext } from '../../auth/AuthContext';
+import { menuFor, isGroup, type MenuGroup } from './menuConfig';
 
 interface SidebarProps {
   open: boolean;
@@ -16,6 +17,7 @@ const groupHasActive = (g: MenuGroup, pathname: string) => g.items.some((i) => i
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { pathname } = useLocation();
+  const menuConfig = menuFor(useContext(AuthContext)?.user?.role);
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   const isExpanded = (g: MenuGroup) => toggled[g.label] ?? groupHasActive(g, pathname);

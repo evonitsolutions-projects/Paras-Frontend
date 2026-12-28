@@ -49,3 +49,9 @@ export const num = (v: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 export type Raw = Record<string, unknown>;
+
+/** addedBy / updatedBy / updatedAt of the shared records (cities, customers, materials); left out when blank. */
+export const stampOf = (r: Raw) => ({
+  ...(str(r.addedBy) ? { addedBy: str(r.addedBy) } : {}),
+  ...(str(r.updatedBy) ? { updatedBy: str(r.updatedBy), updatedAt: str(r.updatedAt) } : {}),
+});

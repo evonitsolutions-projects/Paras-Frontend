@@ -22,8 +22,8 @@ export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please log in 
 
 export const NOT_ADMIN_MESSAGE = 'This account cannot use the admin website.';
 
-/** The website is for admins; trip assigner and driver logins are refused. */
-const isAdmin = (u: AuthUser) => !u.role || u.role === 'admin';
+/** The website is for admins and managers; trip assigner and driver logins are refused. */
+const canUseWebsite = (u: AuthUser) => !u.role || u.role === 'admin' || u.role === 'manager';
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     authApi.me().then(
-      (u) => { if (alive) { setUser(isAdmin(u) ? u : null); setStatus(isAdmin(u) ? 'authenticated' : 'anonymous'); } },
+      (u) => { if (alive) { setUser(canUseWebsite(u) ? u : null); setStatus(canUseWebsite(u) ? 'authenticated' : 'anonymous'); } },
       () => { if (alive) { setUser(null); setStatus('anonymous'); } },
     );
     return () => { alive = false; };
@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     try {
       const u = await authApi.login(email, password);
-      if (!isAdmin(u)) {
+      if (!canUseWebsite(u)) {
         await authApi.logout().catch(() => undefined);
         throw new ApiError(403, 'ROLE_NOT_ALLOWED', NOT_ADMIN_MESSAGE);
       }

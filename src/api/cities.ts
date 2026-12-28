@@ -1,10 +1,10 @@
 import type { City, CityInput } from '../types/masters';
 import { apiDelete, apiGet, apiPost, apiPut } from './http';
-import { num, str, type Raw } from './crud';
+import { num, stampOf, str, type Raw } from './crud';
 
 export type { City, CityInput };
 
-const toCity = (raw: unknown): City => ({ id: num((raw as Raw).id), name: str((raw as Raw).name) });
+const toCity = (raw: unknown): City => ({ id: num((raw as Raw).id), name: str((raw as Raw).name), ...stampOf(raw as Raw) });
 
 /**
  * The legacy `city` table behind the parcel form's place dropdowns: /api/cities.

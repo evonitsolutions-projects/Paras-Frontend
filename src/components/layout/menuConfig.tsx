@@ -1,4 +1,4 @@
-import { Boxes, Gauge, IdCard, Printer, Truck, Users, type LucideIcon } from 'lucide-react';
+import { Boxes, Gauge, History, IdCard, Printer, Truck, Users, type LucideIcon } from 'lucide-react';
 
 export interface MenuLink {
   label: string;
@@ -80,4 +80,29 @@ export const menuConfig: MenuEntry[] = [
 
 export function flattenMenu(config: MenuEntry[]): MenuLink[] {
   return config.flatMap((e) => (isGroup(e) ? e.items : [e]));
+}
+
+/** A manager sees parcels and the Day Book report only (the server enforces the same list). Admins see everything. */
+const MANAGER_MENU: MenuEntry[] = [
+  {
+    label: 'Daily Book', icon: Boxes,
+    items: [
+      { label: 'Add New Parcel', to: '/parcels/new' },
+      { label: 'Day Book', to: '/parcels' },
+      { label: 'Add City', to: '/cities' },
+      { label: 'Add Member', to: '/members' },
+      { label: 'Add Material', to: '/materials' },
+    ],
+  },
+  { label: 'Report', icon: Printer, items: [{ label: 'Day Book', to: '/reports/daybook' }] },
+];
+
+/** Admin only: what the managers did (not in the legacy side_nav.php). */
+const ADMIN_MENU: MenuEntry[] = [
+  ...menuConfig.map((e) => (isGroup(e) && e.label === 'Daily Book' ? { ...e, items: [...e.items, { label: 'Add City', to: '/cities' }] } : e)),
+  { label: 'Activity Log', to: '/activity', icon: History },
+];
+
+export function menuFor(role?: string): MenuEntry[] {
+  return role === 'manager' ? MANAGER_MENU : ADMIN_MENU;
 }

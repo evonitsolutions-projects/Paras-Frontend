@@ -1,5 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
+import { RoleGuard } from './auth/RoleGuard';
+import { CitiesPage } from './features/cities/pages/CitiesPage';
+import { ActivityLogPage } from './features/audit/pages/ActivityLogPage';
 import { AppLayout } from './components/layout/AppLayout';
 import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 import { LoginPage } from './features/auth/pages/LoginPage';
@@ -75,6 +78,7 @@ const appPages: RouteObject[] = [
   { path: 'members', element: <MembersPage /> },
   { path: 'members/:id/edit', element: <MemberEditPage /> },
   { path: 'materials', element: <MaterialsPage /> },
+  { path: 'cities', element: <CitiesPage /> },
   { path: 'groups', element: <GroupsPage /> },
   { path: 'groups/members', element: <GroupMembersPage /> },
   { path: 'groups/:id/edit', element: <GroupEditPage /> },
@@ -92,6 +96,7 @@ const appPages: RouteObject[] = [
   { path: 'reports/destination', element: <DestinationReportPage /> },
   { path: 'reports/destination-new', element: <DestinationReportPage variant="new" /> },
   { path: 'reports/cross', element: <CrossReportPage /> },
+  { path: 'activity', element: <ActivityLogPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
 
@@ -99,7 +104,7 @@ export const appRoutes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   {
     element: <ProtectedRoute />,
-    children: [{ element: <AppLayout />, children: appPages }],
+    children: [{ element: <RoleGuard />, children: [{ element: <AppLayout />, children: appPages }] }],
   },
   { path: '*', element: <Navigate to="/login" replace /> },
 ];

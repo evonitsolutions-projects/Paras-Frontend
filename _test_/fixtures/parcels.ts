@@ -51,7 +51,11 @@ export function mockParcelList(seed: Parcel[], api: typeof import('../helpers/mo
       : (!q.from || p.date >= q.from) && (!q.to || p.date <= q.to)));
     const key = q.sort ?? 'id';
     const sign = q.dir === 'asc' ? 1 : -1;
-    rows = [...rows].sort((a, b) => (a[key] > b[key] ? sign : a[key] < b[key] ? -sign : 0));
+    rows = [...rows].sort((a, b) => {
+      const x = a[key] as string | number;
+      const y = b[key] as string | number;
+      return x > y ? sign : x < y ? -sign : 0;
+    });
     const page = Number(q.page ?? 1);
     const limit = Number(q.limit ?? 25);
     return [200, paged(rows.slice((page - 1) * limit, page * limit), rows.length, page, limit)];

@@ -1,7 +1,7 @@
 /** Legacy `employee` row. `pan` and `licence` are stored file names ('' = none), downloaded through the API. */
 /** Employee roles that can have an app login. */
-export type LoginRole = 'trip_assigner' | 'driver';
-export const LOGIN_ROLE_LABELS: Record<LoginRole, string> = { trip_assigner: 'Trip Sheet Assigner', driver: 'Driver' };
+export type LoginRole = 'trip_assigner' | 'driver' | 'manager';
+export const LOGIN_ROLE_LABELS: Record<LoginRole, string> = { trip_assigner: 'Trip Sheet Assigner', driver: 'Driver', manager: 'Manager' };
 
 export interface Employee {
   id: number;

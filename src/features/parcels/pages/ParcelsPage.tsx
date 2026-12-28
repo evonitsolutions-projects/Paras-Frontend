@@ -5,7 +5,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable, useServerTable } from '../../../components/DataTable';
 import { useConfirm } from '../../../components/ConfirmDialog';
-import { Input } from '../../../components/FormField';
+import { Input, Select } from '../../../components/FormField';
+import { useIsManager } from '../../../auth/useAuth';
 import { parcelsApi } from '../../../api/parcels';
 import { errorMessage } from '../../../api/http';
 import type { Parcel } from '../../../types/parcel';
@@ -23,11 +24,14 @@ export function ParcelsPage() {
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [range, setRange] = useState({ from: today, to: today });
+  // A manager starts with only their own parcels and can switch to everyone's.
+  const isManager = useIsManager();
+  const [scope, setScope] = useState<'mine' | 'all'>('mine');
   // Server-side paging, sort and search (89k rows): the date range applies on Search; a search text overrides it.
   const table = useServerTable(
-    (q) => parcelsApi.query({ ...q, from: range.from, to: range.to }),
+    (q) => parcelsApi.query({ ...q, from: range.from, to: range.to, ...(isManager ? { scope } : {}) }),
     { pageSize: 25, sort: [{ id: 'id', desc: true }] },
-    [range],
+    [range, scope],
   );
   const { reload } = table;
 
@@ -57,6 +61,7 @@ export function ParcelsPage() {
     { accessorKey: 'total', header: 'Total Amt' },
     { id: 'paid', header: 'Total Amt Paid', enableSorting: false, accessorFn: paidAmount },
     { id: 'toPay', header: 'Total Amt To Pay', enableSorting: false, accessorFn: toPayAmount },
+    ...(isManager ? [{ id: 'addedBy', header: 'Entered By', enableSorting: false, accessorFn: (p: Parcel) => p.addedBy || '-' }] : []),
     { accessorKey: 'statusOfAmount', header: 'Status Of Amt', cell: ({ getValue }) => (getValue<number>() === 1 ? 'To Pay' : 'Paid') },
     {
       id: 'actions', header: 'Action', enableSorting: false,
@@ -64,14 +69,14 @@ export function ParcelsPage() {
         const p = row.original;
         return (
           <div className="parcel-actions">
-            <Link className="btn btn--sm btn--icon" aria-label={`Edit ${p.id}`} title="Edit" to={`/parcels/${p.id}/edit`}><Pencil size={16} aria-hidden="true" /></Link>
-            <button type="button" className="btn btn--sm btn--icon btn--ghost parcel-actions__delete" aria-label={`Delete ${p.id}`} title="Delete" onClick={() => void remove(p)}><Trash2 size={16} aria-hidden="true" /></button>
+            {p.mine !== false && <Link className="btn btn--sm btn--icon" aria-label={`Edit ${p.id}`} title="Edit" to={`/parcels/${p.id}/edit`}><Pencil size={16} aria-hidden="true" /></Link>}
+            {p.mine !== false && <button type="button" className="btn btn--sm btn--icon btn--ghost parcel-actions__delete" aria-label={`Delete ${p.id}`} title="Delete" onClick={() => void remove(p)}><Trash2 size={16} aria-hidden="true" /></button>}
             <Link className="btn btn--sm btn--icon" aria-label={`Print ${p.id}`} title="Print" to={`/parcels/${p.id}/print`} target="_blank" rel="noopener"><Printer size={16} aria-hidden="true" /></Link>
           </div>
         );
       },
     },
-  ], [remove]);
+  ], [remove, isManager]);
 
   return (
     <>
@@ -89,6 +94,15 @@ export function ParcelsPage() {
         <form className="filter-bar parcel-bar" onSubmit={(e) => { e.preventDefault(); setRange({ from, to }); }}>
           <div className="field"><label htmlFor="parcel-from">From</label><Input id="parcel-from" type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="field"><label htmlFor="parcel-to">To</label><Input id="parcel-to" type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} /></div>
+          {isManager && (
+            <div className="field">
+              <label htmlFor="parcel-scope">Show</label>
+              <Select id="parcel-scope" value={scope} onChange={(e) => setScope(e.target.value as 'mine' | 'all')}>
+                <option value="mine">My parcels</option>
+                <option value="all">All managers</option>
+              </Select>
+            </div>
+          )}
           <button type="submit" className="btn btn--primary">Search</button>
         </form>
         <div className="field parcel-search filter-panel__end">

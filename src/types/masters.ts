@@ -1,5 +1,8 @@
 /** Legacy add_customer row. `state` and `pincode` exist in the legacy table but are always saved empty. */
-export interface Customer {
+/** Who added a shared record and who changed it last (from the activity log; empty when no manager did). */
+export interface Stamp { addedBy?: string; updatedBy?: string; updatedAt?: string }
+
+export interface Customer extends Stamp {
   id: number;
   name: string;
   phone: string;
@@ -12,8 +15,8 @@ export interface Customer {
 }
 export type CustomerInput = Pick<Customer, 'name' | 'phone' | 'phone1' | 'email' | 'landmark' | 'city'>;
 
-export interface Material { id: number; name: string }
-export type MaterialInput = Omit<Material, 'id'>;
+export interface Material extends Stamp { id: number; name: string }
+export type MaterialInput = Pick<Material, 'name'>;
 
 export interface Department { id: number; name: string }
 export type DepartmentInput = Omit<Department, 'id'>;
@@ -29,5 +32,5 @@ export type GroupInput = Pick<Group, 'name' | 'description'>;
 export interface GroupMember { groupId: number; customerId: number }
 
 /** Legacy `city` row (the parcel form's place list). */
-export interface City { id: number; name: string }
-export type CityInput = Omit<City, 'id'>;
+export interface City extends Stamp { id: number; name: string }
+export type CityInput = Pick<City, 'name'>;

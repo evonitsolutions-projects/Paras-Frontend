@@ -39,7 +39,7 @@ describe('MembersPage (add_member)', () => {
     renderRoutes(routes, '/members');
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(
-      ['Sr.No.', 'Full Name', 'Mobile Number', 'Mobile Number2', 'Email', 'Landmark', 'City', 'Action']);
+      ['Sr.No.', 'Full Name', 'Mobile Number', 'Mobile Number2', 'Email', 'Landmark', 'City', 'Added By', 'Last Updated', 'Action']);
     expect(screen.getByRole('heading', { name: 'CUSTOMER DETAILS' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument();
     expect(within(table).getAllByRole('row')).toHaveLength(13); // header + 12

@@ -10,19 +10,18 @@ vi.mock('../../../src/utils/notify', () => ({ notify: { success: vi.fn(), error:
 beforeEach(() => { mockMasters(); vi.clearAllMocks(); });
 
 describe('MaterialsPage (add_material)', () => {
-  it('shows the form and MATERIAL DETAILS list with delete only', async () => {
+  it('shows the form and MATERIAL DETAILS list with edit and delete', async () => {
     renderPage(<MaterialsPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Add Material' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Material Name/)).toBeRequired();
     expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'MATERIAL DETAILS' })).toBeInTheDocument();
     const table = screen.getByRole('table');
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Sr.No.', 'Material Name', 'Action']);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Sr.No.', 'Material Name', 'Added By', 'Last Updated', 'Action']);
     const row = (await within(table).findByText('Steel Pipes')).closest('tr')!;
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Delete Steel Pipes' })).toBeInTheDocument();
-    expect(within(row).queryByRole('button', { name: /edit/i })).toBeNull();
-    expect(within(row).queryByRole('link', { name: /edit/i })).toBeNull();
+    expect(within(row).getByRole('button', { name: 'Edit Steel Pipes' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Search table')).toBeNull();
   });
 
