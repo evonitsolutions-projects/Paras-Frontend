@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './useAuth';
 
-/** Pages a manager may open: parcels, the Day Book report and the shared city, customer and material lists. The server refuses everything else too. */
+/** Pages a manager may open: parcels, returned parcels, the Day Book report and the shared city, customer and material lists. The server refuses everything else too. */
 const MANAGER_PAGES: RegExp[] = [
   /^\/parcels$/,
   /^\/parcels\/new$/,
@@ -9,6 +9,7 @@ const MANAGER_PAGES: RegExp[] = [
   /^\/reports\/daybook(\/view|\/print)?$/,
   /^\/(cities|members|materials)$/,
   /^\/members\/\d+\/edit$/,
+  /^\/returns$/,
 ];
 
 export const managerMayOpen = (pathname: string) => MANAGER_PAGES.some((re) => re.test(pathname.replace(/(?<=.)\/$/, '')));

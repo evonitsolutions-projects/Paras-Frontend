@@ -29,7 +29,7 @@ function at(path: string, role: string) {
 
 describe('manager pages', () => {
   it('allows only parcels and the Day Book report', () => {
-    for (const ok of ['/parcels', '/parcels/new', '/parcels/12/edit', '/parcels/12/print', '/reports/daybook', '/reports/daybook/view', '/reports/daybook/print', '/cities', '/members', '/members/3/edit', '/materials']) {
+    for (const ok of ['/parcels', '/parcels/new', '/parcels/12/edit', '/parcels/12/print', '/reports/daybook', '/reports/daybook/view', '/reports/daybook/print', '/cities', '/members', '/members/3/edit', '/materials', '/returns']) {
       expect(managerMayOpen(ok), ok).toBe(true);
     }
     for (const no of ['/', '/tripsheets', '/reports/tripsheets', '/vehicles', '/employees', '/activity', '/parcels/x/edit', '/reports/cross']) {
@@ -52,14 +52,14 @@ describe('manager pages', () => {
 });
 
 describe('menu by role', () => {
-  it('manager: parcels, shared city / customer / material lists and the Day Book report; no tripsheets', () => {
+  it('manager: parcels, shared city / customer / material lists, returned parcels and the Day Book report; no tripsheets', () => {
     const links = flattenMenu(menuFor('manager')).map((l) => l.to);
-    expect(links).toEqual(['/parcels/new', '/parcels', '/cities', '/members', '/materials', '/reports/daybook']);
+    expect(links).toEqual(['/parcels/new', '/parcels', '/cities', '/members', '/materials', '/returns', '/reports/daybook']);
   });
 
   it('admin: everything, plus the Activity Log', () => {
     const links = flattenMenu(menuFor('admin')).map((l) => l.to);
-    expect(links).toEqual(expect.arrayContaining(['/', '/activity', '/tripsheets', '/vehicles', '/reports/tripsheets']));
+    expect(links).toEqual(expect.arrayContaining(['/', '/activity', '/returns', '/tripsheets', '/vehicles', '/reports/tripsheets']));
   });
 
   it('the sidebar shows the manager menu to a manager', () => {

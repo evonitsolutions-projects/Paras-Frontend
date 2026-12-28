@@ -92,6 +92,7 @@ const MANAGER_MENU: MenuEntry[] = [
       { label: 'Add City', to: '/cities' },
       { label: 'Add Member', to: '/members' },
       { label: 'Add Material', to: '/materials' },
+      { label: 'Returned Parcels', to: '/returns' },
     ],
   },
   { label: 'Report', icon: Printer, items: [{ label: 'Day Book', to: '/reports/daybook' }] },
@@ -99,7 +100,7 @@ const MANAGER_MENU: MenuEntry[] = [
 
 /** Admin only: what the managers did (not in the legacy side_nav.php). */
 const ADMIN_MENU: MenuEntry[] = [
-  ...menuConfig.map((e) => (isGroup(e) && e.label === 'Daily Book' ? { ...e, items: [...e.items, { label: 'Add City', to: '/cities' }] } : e)),
+  ...menuConfig.map((e) => (isGroup(e) && e.label === 'Daily Book' ? { ...e, items: [...e.items, { label: 'Add City', to: '/cities' }, { label: 'Returned Parcels', to: '/returns' }] } : e)),
   { label: 'Activity Log', to: '/activity', icon: History },
 ];
 

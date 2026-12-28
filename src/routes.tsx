@@ -3,6 +3,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { RoleGuard } from './auth/RoleGuard';
 import { CitiesPage } from './features/cities/pages/CitiesPage';
 import { ActivityLogPage } from './features/audit/pages/ActivityLogPage';
+import { ReturnedParcelsPage } from './features/returns/pages/ReturnedParcelsPage';
 import { AppLayout } from './components/layout/AppLayout';
 import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 import { LoginPage } from './features/auth/pages/LoginPage';
@@ -97,6 +98,7 @@ const appPages: RouteObject[] = [
   { path: 'reports/destination-new', element: <DestinationReportPage variant="new" /> },
   { path: 'reports/cross', element: <CrossReportPage /> },
   { path: 'activity', element: <ActivityLogPage /> },
+  { path: 'returns', element: <ReturnedParcelsPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
 
